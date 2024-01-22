@@ -1,4 +1,4 @@
-import CreateVotingRequirementsSettings from "@components/_pages/Create/components/RequirementsSettings";
+import CreateRequirementsSettings from "@components/_pages/Create/components/RequirementsSettings";
 import { useDeployContestStore } from "@hooks/useDeployContest/store";
 import { FC } from "react";
 
@@ -50,15 +50,15 @@ const CreateVotingRequirementsNftSettings: FC<CreateVotingRequirementsNftSetting
   };
 
   return (
-    <CreateVotingRequirementsSettings
+    <CreateRequirementsSettings
       step="voting"
-      settingType="erc721"
+      settingType={votingRequirements.type}
       chain={votingRequirements.chain}
       error={error}
       tokenAddress={votingRequirements.tokenAddress}
-      minTokensRequired={votingRequirements.minTokensRequired.toString()}
+      minTokensRequired={votingRequirements.minTokensRequired}
       powerType={votingRequirements.powerType}
-      powerValue={votingRequirements.powerValue.toString()}
+      powerValue={votingRequirements.powerValue}
       onChainChange={onVotingRequirementChainChange}
       onTokenAddressChange={onVotingRequirementTokenAddressChange}
       onMinTokensRequiredChange={onMinTokensRequiredChange}
