@@ -2158,7 +2158,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public constant METADATAS_COUNT = uint256(type(Metadatas).max) + 1;
     uint256 public constant AMOUNT_FOR_SUMBITTER_PROOF = 10000000000000000000;
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738;
-    string private constant _VERSION = "4.25"; // Private as to not clutter the ABI
+    string private constant _VERSION = "4.26"; // Private as to not clutter the ABI
 
     string public name; // The title of the contest
     string public prompt;
@@ -2217,13 +2217,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
     error OnlyJkLabsCanAmend();
 
-    constructor(
-        string memory name_,
-        string memory prompt_,
-        bytes32 submissionMerkleRoot_,
-        bytes32 votingMerkleRoot_,
-        ConstructorIntArgs memory constructorIntArgs_
-    ) GovernorMerkleVotes(submissionMerkleRoot_, votingMerkleRoot_) {
+    constructor(string memory name_, string memory prompt_, ConstructorIntArgs memory constructorIntArgs_) {
         name = name_;
         prompt = prompt_;
         creator = msg.sender;
@@ -3012,7 +3006,7 @@ contract RewardsModule {
     mapping(uint256 => uint256) public shares; // Getter for the amount of shares held by a ranking.
     mapping(uint256 => uint256) public released; // Getter for the amount of Ether already released to a ranking.
     uint256[] public payees;
-    string private constant VERSION = "4.25"; // Private as to not clutter the ABI
+    string private constant VERSION = "4.26"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
@@ -3267,6 +3261,8 @@ abstract contract GovernorModuleRegistry is Governor {
 // src/Contest.sol
 
 contract Contest is GovernorCountingSimple, GovernorModuleRegistry, GovernorEngagement {
+    error SortingAndDownvotingCannotBothBeEnabled();
+
     constructor(
         string memory _name,
         string memory _prompt,
@@ -3274,8 +3270,13 @@ contract Contest is GovernorCountingSimple, GovernorModuleRegistry, GovernorEnga
         bytes32 _votingMerkleRoot,
         ConstructorIntArgs memory _constructorIntArgs
     )
-        Governor(_name, _prompt, _submissionMerkleRoot, _votingMerkleRoot, _constructorIntArgs)
+        Governor(_name, _prompt, _constructorIntArgs)
         GovernorSorting(_constructorIntArgs.sortingEnabled, _constructorIntArgs.rankLimit)
-    {}
+        GovernorMerkleVotes(_submissionMerkleRoot, _votingMerkleRoot)
+    {
+        if (_constructorIntArgs.sortingEnabled == 1 && _constructorIntArgs.downvotingAllowed == 1) {
+            revert SortingAndDownvotingCannotBothBeEnabled();
+        }
+    }
 }
 
