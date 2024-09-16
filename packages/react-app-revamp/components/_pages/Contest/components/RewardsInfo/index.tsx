@@ -112,12 +112,9 @@ const ContestRewardsInfo: FC<ContestRewardsInfoProps> = ({ rewardsModuleAddress,
     currentReward.decimals ?? 18,
   ).toString();
 
-  const borderColor = currentReward.isReleased ? "border-positive-11" : "border-transparent";
-  const textColor = currentReward.isReleased ? "text-positive-11" : "text-neutral-11";
-
   return (
     <div
-      className={`flex shrink-0 h-8 min-w-60 p-4 justify-center items-center bg-neutral-0 border ${borderColor} rounded-[10px] text-[16px] font-bold ${textColor} overflow-hidden`}
+      className={`flex shrink-0 h-8 min-w-60 p-4 justify-center items-center bg-transparent border border-neutral-10 rounded-[10px] text-[16px] font-bold text-positive-11 overflow-hidden`}
     >
       <span className="truncate flex items-center">
         <div className={`flex items-center ${animate ? "animate-reveal" : ""}`}>
