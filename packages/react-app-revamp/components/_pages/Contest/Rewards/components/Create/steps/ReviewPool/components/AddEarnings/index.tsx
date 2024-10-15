@@ -1,8 +1,11 @@
 import { Switch } from "@headlessui/react";
 import { useCreateRewardsStore } from "../../../../store";
+import { useMediaQuery } from "react-responsive";
 
 const CreateRewardsAddEarningsToggle = () => {
+  const isMobile = useMediaQuery({ maxWidth: 768 });
   const { addEarningsToRewards, setAddEarningsToRewards } = useCreateRewardsStore(state => state);
+  const toggleLabel = isMobile ? "send my 50% of charges to the rewards" : "send my 50% of charges to the rewards pool";
 
   return (
     <div className="flex gap-4 items-center">
@@ -16,7 +19,7 @@ const CreateRewardsAddEarningsToggle = () => {
           className="pointer-events-none inline-block size-6 translate-x-0 rounded-full bg-neutral-11 ring-0 shadow-lg transition duration-200 ease-in-out group-data-[checked]:translate-x-7"
         />
       </Switch>
-      <p className="text-[16px] text-neutral-11">send my 50% of charges to the rewards pool.</p>
+      <p className="text-[16px] text-neutral-11">{toggleLabel}</p>
     </div>
   );
 };
