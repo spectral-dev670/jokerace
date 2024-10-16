@@ -2206,7 +2206,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public constant MAX_FIELDS_METADATA_LENGTH = 10;
     uint256 public constant AMOUNT_FOR_SUMBITTER_PROOF = 10000000000000000000;
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // our hot wallet that we operate from if need be, and collect revenue to on most chains
-    string private constant VERSION = "4.33"; // Private as to not clutter the ABI
+    string private constant VERSION = "4.34"; // Private as to not clutter the ABI
 
     string public name; // The title of the contest
     string public prompt;
@@ -2679,6 +2679,14 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         votingMerkleRoot = newVotingMerkleRoot;
     }
 
+    function setJkLabsSplitDestination(address newJkLabsSplitDestination) public {
+        if (msg.sender != JK_LABS_ADDRESS) revert OnlyJkLabsCanAmend();
+        if (state() == ContestState.Completed || state() == ContestState.Canceled) {
+            revert CannotUpdateWhenCompletedOrCanceled();
+        }
+        jkLabsSplitDestination = newJkLabsSplitDestination;
+    }
+
     function setCreatorSplitDestination(address newCreatorSplitDestination) public {
         if (msg.sender != creator) revert OnlyCreatorCanAmend();
         if (state() == ContestState.Completed || state() == ContestState.Canceled) {
@@ -2978,7 +2986,7 @@ contract RewardsModule {
     mapping(uint256 => uint256) public shares; // Getter for the amount of shares held by a ranking.
     mapping(uint256 => uint256) public released; // Getter for the amount of Ether already released to a ranking.
     uint256[] public payees;
-    string private constant VERSION = "4.33"; // Private as to not clutter the ABI
+    string private constant VERSION = "4.34"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
