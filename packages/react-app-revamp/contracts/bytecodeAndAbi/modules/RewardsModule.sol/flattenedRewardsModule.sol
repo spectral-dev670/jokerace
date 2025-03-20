@@ -1806,7 +1806,7 @@ abstract contract GovernorSorting {
     uint256 public rankLimit; // RULE: Cannot be 0
 
     // RULE: array length can never end lower than it started a transaction, otherwise erroneous ranking can happen
-    uint256[] public sortedRanks; // value is forVotes counts, has the constraint of no duplicate values.
+    uint256[] public sortedRanks; // value is votes counts, has the constraint of no duplicate values.
 
     constructor(uint256 sortingEnabled_, uint256 rankLimit_) {
         sortingEnabled = sortingEnabled_;
@@ -1814,9 +1814,9 @@ abstract contract GovernorSorting {
     }
 
     /**
-     * @dev See {GovernorCountingSimple-getNumProposalsWithThisManyForVotes}.
+     * @dev See {GovernorCountingSimple-getNumProposalsWithThisManyVotes}.
      */
-    function getNumProposalsWithThisManyForVotes(uint256 forVotes) public view virtual returns (uint256 count);
+    function getNumProposalsWithThisManyVotes(uint256 votes) public view virtual returns (uint256 count);
 
     /**
      * @dev Get the sortedRanks array.
@@ -1851,7 +1851,7 @@ abstract contract GovernorSorting {
         }
 
         // are we checking for the oldValue?
-        bool checkForOldValue = (oldValue > 0) && (getNumProposalsWithThisManyForVotes(oldValue) == 0); // if there are props left with oldValue votes, we don't want to remove it
+        bool checkForOldValue = (oldValue > 0) && (getNumProposalsWithThisManyVotes(oldValue) == 0); // if there are props left with oldValue votes, we don't want to remove it
         bool haveFoundOldValue = false;
 
         // DO ANY SHIFTING? - we do not need to if 1. if we're checking for oldValue and 2. oldValue is at insertingIndex - if both of those are the case, then we don't need to update anything besides insertingIndex.
@@ -2145,7 +2145,6 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         uint256 votingPeriod;
         uint256 numAllowedProposalSubmissions;
         uint256 maxProposalCount;
-        uint256 downvotingAllowed;
         uint256 sortingEnabled;
         uint256 rankLimit;
         uint256 percentageToCreator;
@@ -2198,7 +2197,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     event ProposalCreated(uint256 proposalId, address proposer, string proposalDescription);
     event ProposalsDeleted(uint256[] proposalIds);
     event ContestCanceled();
-    event VoteCast(address indexed voter, uint256 proposalId, uint8 support, uint256 numVotes);
+    event VoteCast(address indexed voter, uint256 proposalId, uint256 numVotes);
     event CreatorPaymentReleased(address to, uint256 amount);
     event JkLabsPaymentReleased(address to, uint256 amount);
 
@@ -2206,7 +2205,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public constant MAX_FIELDS_METADATA_LENGTH = 10;
     uint256 public constant AMOUNT_FOR_SUMBITTER_PROOF = 10000000000000000000;
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // our hot wallet that we collect revenue to
-    string private constant VERSION = "4.37"; // Private as to not clutter the ABI
+    string private constant VERSION = "5.1"; // Private as to not clutter the ABI
 
     string public name; // The title of the contest
     string public prompt;
@@ -2216,7 +2215,6 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public votingPeriod; // Number of seconds that voting is open.
     uint256 public numAllowedProposalSubmissions; // The number of proposals that an address who is qualified to propose can submit for this contest.
     uint256 public maxProposalCount; // Max number of proposals allowed in this contest.
-    uint256 public downvotingAllowed; // If downvoting is enabled in this contest.
     uint256 public percentageToCreator;
     uint256 public costToPropose;
     uint256 public costToVote;
@@ -2287,7 +2285,6 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         votingPeriod = constructorArgs_.intConstructorArgs.votingPeriod;
         numAllowedProposalSubmissions = constructorArgs_.intConstructorArgs.numAllowedProposalSubmissions;
         maxProposalCount = constructorArgs_.intConstructorArgs.maxProposalCount;
-        downvotingAllowed = constructorArgs_.intConstructorArgs.downvotingAllowed;
         percentageToCreator = constructorArgs_.intConstructorArgs.percentageToCreator;
         costToPropose = constructorArgs_.intConstructorArgs.costToPropose;
         costToVote = constructorArgs_.intConstructorArgs.costToVote;
@@ -2426,16 +2423,14 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     /**
      * @dev Remove deleted proposalIds from forVotesToProposalIds and decrement copy counts of the forVotes of proposalIds.
      */
-    function _multiRmProposalIdFromForVotesMap(uint256[] calldata proposalIds) internal virtual;
+    function _multiRmProposalIdFromVotesMap(uint256[] calldata proposalIds) internal virtual;
 
     /**
      * @dev Register a vote with a given support and voting weight.
      *
      * Note: Support is generic and can represent various things depending on the voting system used.
      */
-    function _countVote(uint256 proposalId, address account, uint8 support, uint256 numVotes, uint256 totalVotes)
-        internal
-        virtual;
+    function _countVote(uint256 proposalId, address account, uint256 numVotes, uint256 totalVotes) internal virtual;
 
     /**
      * @dev Verifies that `account` is permissioned to propose via merkle proof.
@@ -2600,9 +2595,9 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         }
 
         // we only do sorting if downvoting is disabled and if sorting is enabled
-        if (downvotingAllowed == 0 && sortingEnabled == 1) {
-            // remove proposalIds from forVotesToProposalIds (could contain proposalIds that have been deleted before, that's ok though)
-            _multiRmProposalIdFromForVotesMap(proposalIdsToDelete);
+        if (sortingEnabled == 1) {
+            // remove proposalIds from votesToProposalIds (could contain proposalIds that have been deleted before, that's ok though)
+            _multiRmProposalIdFromVotesMap(proposalIdsToDelete);
         }
 
         emit ProposalsDeleted(proposalIds);
@@ -2639,7 +2634,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     /**
      * @dev Cast a vote with a merkle proof.
      */
-    function castVote(uint256 proposalId, uint8 support, uint256 totalVotes, uint256 numVotes, bytes32[] calldata proof)
+    function castVote(uint256 proposalId, uint256 totalVotes, uint256 numVotes, bytes32[] calldata proof)
         public
         payable
         returns (uint256)
@@ -2651,17 +2646,13 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
         _distributeCost(actionCost);
 
-        return _castVote(proposalId, msg.sender, support, numVotes);
+        return _castVote(proposalId, msg.sender, numVotes);
     }
 
     /**
      * @dev Cast a vote without a proof if you have already voted with a proof.
      */
-    function castVoteWithoutProof(uint256 proposalId, uint8 support, uint256 numVotes)
-        public
-        payable
-        returns (uint256)
-    {
+    function castVoteWithoutProof(uint256 proposalId, uint256 numVotes) public payable returns (uint256) {
         uint256 actionCost = _determineCorrectAmountSent(Actions.Vote, numVotes);
 
         if (proposalIsDeleted[proposalId]) revert CannotVoteOnDeletedProposal();
@@ -2669,7 +2660,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
         _distributeCost(actionCost);
 
-        return _castVote(proposalId, msg.sender, support, numVotes);
+        return _castVote(proposalId, msg.sender, numVotes);
     }
 
     /**
@@ -2678,18 +2669,15 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
      *
      * Emits a {IGovernor-VoteCast} event.
      */
-    function _castVote(uint256 proposalId, address account, uint8 support, uint256 numVotes)
-        internal
-        returns (uint256)
-    {
+    function _castVote(uint256 proposalId, address account, uint256 numVotes) internal returns (uint256) {
         if (state() != ContestState.Active) revert ContestMustBeActiveToVote(state());
         if (numVotes == 0) revert NeedAtLeastOneVoteToVote();
 
-        _countVote(proposalId, account, support, numVotes, addressTotalVotes[account]);
+        _countVote(proposalId, account, numVotes, addressTotalVotes[account]);
 
         addressesThatHaveVoted.push(msg.sender);
 
-        emit VoteCast(account, proposalId, support, numVotes);
+        emit VoteCast(account, proposalId, numVotes);
 
         return addressTotalVotes[account];
     }
@@ -2741,35 +2729,20 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
  * @dev Extension of {Governor} for simple vote counting.
  */
 abstract contract GovernorCountingSimple is Governor {
-    /**
-     * @dev Supported vote types. Matches Governor Bravo ordering.
-     */
-    enum VoteType {
-        For,
-        Against
-    }
-
-    struct VoteCounts {
-        uint256 forVotes;
-        uint256 againstVotes;
-    }
-
     struct ProposalVote {
-        VoteCounts proposalVoteCounts;
+        uint256 proposalVoteCount;
         address[] addressesVoted;
-        mapping(address => VoteCounts) addressVoteCounts;
+        mapping(address => uint256) addressVoteCount;
     }
 
     uint256 public totalVotesCast; // Total votes cast in contest so far
-    mapping(address => uint256) public addressTotalCastVoteCounts;
-    mapping(uint256 => ProposalVote) public proposalVotesStructs;
+    mapping(address => uint256) public addressTotalCastVoteCount;
+    mapping(uint256 => ProposalVote) public proposalVoteStructs;
 
-    mapping(uint256 => uint256[]) public forVotesToProposalIds;
+    mapping(uint256 => uint256[]) public votesToProposalIds;
 
     error MoreThanOneProposalWithThisManyVotes();
     error NotEnoughVotesLeft();
-    error DownvotingNotEnabled();
-    error InvalidVoteType();
 
     error RankCannotBeZero();
     error RankIsNotInSortedRanks();
@@ -2778,39 +2751,30 @@ abstract contract GovernorCountingSimple is Governor {
     /**
      * @dev Accessor to the internal vote counts for a given proposal.
      */
-    function proposalVotes(uint256 proposalId) public view returns (uint256 forVotes, uint256 againstVotes) {
-        ProposalVote storage proposalvote = proposalVotesStructs[proposalId];
-        return (proposalvote.proposalVoteCounts.forVotes, proposalvote.proposalVoteCounts.againstVotes);
+    function proposalVotes(uint256 proposalId) public view returns (uint256 voteCount) {
+        return proposalVoteStructs[proposalId].proposalVoteCount;
     }
 
     /**
      * @dev Accessor to how many votes an address has cast for a given proposal.
      */
-    function proposalAddressVotes(uint256 proposalId, address userAddress)
-        public
-        view
-        returns (uint256 forVotes, uint256 againstVotes)
-    {
-        ProposalVote storage proposalvote = proposalVotesStructs[proposalId];
-        return (
-            proposalvote.addressVoteCounts[userAddress].forVotes,
-            proposalvote.addressVoteCounts[userAddress].againstVotes
-        );
+    function proposalAddressVotes(uint256 proposalId, address userAddress) public view returns (uint256 voteCount) {
+        return proposalVoteStructs[proposalId].addressVoteCount[userAddress];
     }
 
     /**
      * @dev Accessor to which addresses have cast a vote for a given proposal.
      */
     function proposalAddressesHaveVoted(uint256 proposalId) public view returns (address[] memory) {
-        ProposalVote storage proposalvote = proposalVotesStructs[proposalId];
-        return proposalvote.addressesVoted;
+        ProposalVote storage proposalVote = proposalVoteStructs[proposalId];
+        return proposalVote.addressesVoted;
     }
 
     /**
      * @dev Accessor to how many votes an address has cast total for the contest so far.
      */
     function contestAddressTotalVotesCast(address userAddress) public view returns (uint256 userTotalVotesCast) {
-        return addressTotalCastVoteCounts[userAddress];
+        return addressTotalCastVoteCount[userAddress];
     }
 
     /**
@@ -2819,43 +2783,43 @@ abstract contract GovernorCountingSimple is Governor {
     function allProposalTotalVotes()
         public
         view
-        returns (uint256[] memory proposalIdsReturn, VoteCounts[] memory proposalVoteCountsArrayReturn)
+        returns (uint256[] memory proposalIdsReturn, uint256[] memory proposalVoteCountsArrayReturn)
     {
         uint256[] memory proposalIdsMemVar = getAllProposalIds();
-        VoteCounts[] memory proposalVoteCountsArray = new VoteCounts[](proposalIdsMemVar.length);
+        uint256[] memory proposalVoteCountsArray = new uint256[](proposalIdsMemVar.length);
         for (uint256 i = 0; i < proposalIdsMemVar.length; i++) {
-            proposalVoteCountsArray[i] = proposalVotesStructs[proposalIdsMemVar[i]].proposalVoteCounts;
+            proposalVoteCountsArray[i] = proposalVoteStructs[proposalIdsMemVar[i]].proposalVoteCount;
         }
         return (proposalIdsMemVar, proposalVoteCountsArray);
     }
 
     /**
-     * @dev Get the whole array in `forVotesToProposalIds` for a given `forVotes` amount.
+     * @dev Get the whole array in `votesToProposalIds` for a given votes amount.
      */
-    function getProposalsWithThisManyForVotes(uint256 forVotes)
+    function getProposalsWithThisManyVotes(uint256 votes)
         public
         view
-        returns (uint256[] memory proposalsWithThisManyForVotes)
+        returns (uint256[] memory proposalsWithThisManyVotes)
     {
-        return forVotesToProposalIds[forVotes];
+        return votesToProposalIds[votes];
     }
 
     /**
-     * @dev Get the number of proposals that have `forVotes` number of for votes.
+     * @dev Get the number of proposals that have a given number of votes.
      */
-    function getNumProposalsWithThisManyForVotes(uint256 forVotes) public view override returns (uint256 count) {
-        return forVotesToProposalIds[forVotes].length;
+    function getNumProposalsWithThisManyVotes(uint256 votes) public view override returns (uint256 count) {
+        return votesToProposalIds[votes].length;
     }
 
     /**
-     * @dev Get the only proposal id with this many for votes.
+     * @dev Get the only proposal id with this many votes.
      * NOTE: Should only get called at a point at which you are sure there is only one proposal id
-     *       with a certain number of forVotes (we only use it in the RewardsModule after ties have
+     *       with a certain number of votes (we only use it in the RewardsModule after ties have
      *       been checked for).
      */
-    function getOnlyProposalIdWithThisManyForVotes(uint256 forVotes) public view returns (uint256 proposalId) {
-        if (forVotesToProposalIds[forVotes].length != 1) revert MoreThanOneProposalWithThisManyVotes();
-        return forVotesToProposalIds[forVotes][0];
+    function getOnlyProposalIdWithThisManyVotes(uint256 votes) public view returns (uint256 proposalId) {
+        if (votesToProposalIds[votes].length != 1) revert MoreThanOneProposalWithThisManyVotes();
+        return votesToProposalIds[votes][0];
     }
 
     /**
@@ -2872,7 +2836,7 @@ abstract contract GovernorCountingSimple is Governor {
         for (uint256 index = 0; index < sortedRanksLength; index++) {
             // if this is a value of a deleted proposal or an ungarbage collected oldValue, go forwards without
             // incrementing the counter
-            if (getNumProposalsWithThisManyForVotes(sortedRanksMemVar[index]) == 0) {
+            if (getNumProposalsWithThisManyVotes(sortedRanksMemVar[index]) == 0) {
                 continue;
             }
             // if the counter is at the rank we are looking for, then return with it
@@ -2896,7 +2860,7 @@ abstract contract GovernorCountingSimple is Governor {
         }
 
         for (uint256 index = 0; index < idx + 1; index++) {
-            if (getNumProposalsWithThisManyForVotes(sortedRanks[index]) > 1) {
+            if (getNumProposalsWithThisManyVotes(sortedRanks[index]) > 1) {
                 return true;
             }
         }
@@ -2904,18 +2868,18 @@ abstract contract GovernorCountingSimple is Governor {
     }
 
     /**
-     * @dev Remove this proposalId from the list of proposalIds that share its current forVotes
-     *      value in forVotesToProposalIds.
+     * @dev Remove this proposalId from the list of proposalIds that share its current votes
+     *      value in votesToProposalIds.
      */
-    function _rmProposalIdFromForVotesMap(uint256 proposalId, uint256 forVotes) internal {
-        uint256[] memory forVotesToPropIdMemVar = forVotesToProposalIds[forVotes]; // only check state var once to save on gas
-        for (uint256 i = 0; i < forVotesToPropIdMemVar.length; i++) {
-            if (forVotesToPropIdMemVar[i] == proposalId) {
+    function _rmProposalIdFromVotesMap(uint256 proposalId, uint256 votes) internal {
+        uint256[] memory votesToPropIdMemVar = votesToProposalIds[votes]; // only check state var once to save on gas
+        for (uint256 i = 0; i < votesToPropIdMemVar.length; i++) {
+            if (votesToPropIdMemVar[i] == proposalId) {
                 // swap with last item and pop bc we don't care about order.
                 // makes things cleaner (than just deleting) and saves on gas if there end up being a ton of proposals that pass
                 // through having a certain number of votes throughout the contest.
-                forVotesToProposalIds[forVotes][i] = forVotesToPropIdMemVar[forVotesToPropIdMemVar.length - 1];
-                forVotesToProposalIds[forVotes].pop();
+                votesToProposalIds[votes][i] = votesToPropIdMemVar[votesToPropIdMemVar.length - 1];
+                votesToProposalIds[votes].pop();
                 break;
             }
         }
@@ -2924,65 +2888,51 @@ abstract contract GovernorCountingSimple is Governor {
     /**
      * @dev See {Governor-_multiRmProposalIdFromForVotesMap}.
      */
-    function _multiRmProposalIdFromForVotesMap(uint256[] calldata proposalIdsToDelete) internal override {
+    function _multiRmProposalIdFromVotesMap(uint256[] calldata proposalIdsToDelete) internal override {
         for (uint256 i = 0; i < proposalIdsToDelete.length; i++) {
             uint256 currentProposalId = proposalIdsToDelete[i];
-            uint256 currentProposalsForVotes = proposalVotesStructs[currentProposalId].proposalVoteCounts.forVotes;
+            uint256 currentProposalsVotes = proposalVoteStructs[currentProposalId].proposalVoteCount;
 
-            // remove this proposalId from the list of proposalIdsToDelete that share its current forVotes
-            // value in forVotesToProposalIds
-            _rmProposalIdFromForVotesMap(currentProposalId, currentProposalsForVotes);
+            // remove this proposalId from the list of proposalIdsToDelete that share its current votes
+            // value in votesToProposalIds
+            _rmProposalIdFromVotesMap(currentProposalId, currentProposalsVotes);
         }
     }
 
     /**
-     * @dev See {Governor-_countVote}. In this module, the support follows the `VoteType` enum (from Governor Bravo).
+     * @dev See {Governor-_countVote}.
      */
-    function _countVote(uint256 proposalId, address account, uint8 support, uint256 numVotes, uint256 totalVotes)
-        internal
-        override
-    {
-        ProposalVote storage proposalvote = proposalVotesStructs[proposalId];
+    function _countVote(uint256 proposalId, address account, uint256 numVotes, uint256 totalVotes) internal override {
+        ProposalVote storage proposalVote = proposalVoteStructs[proposalId];
 
-        if ((votingMerkleRoot != 0) && (numVotes > (totalVotes - addressTotalCastVoteCounts[account]))) {
+        if ((votingMerkleRoot != 0) && (numVotes > (totalVotes - addressTotalCastVoteCount[account]))) {
             revert NotEnoughVotesLeft();
         }
 
-        bool firstTimeVoting = (
-            proposalvote.addressVoteCounts[account].forVotes == 0
-                && proposalvote.addressVoteCounts[account].againstVotes == 0
-        );
+        bool firstTimeVoting = (proposalVote.addressVoteCount[account] == 0);
 
-        if (support == uint8(VoteType.For)) {
-            proposalvote.proposalVoteCounts.forVotes += numVotes;
-            proposalvote.addressVoteCounts[account].forVotes += numVotes;
-        } else if (support == uint8(VoteType.Against)) {
-            if (downvotingAllowed != 1) revert DownvotingNotEnabled();
-            proposalvote.proposalVoteCounts.againstVotes += numVotes;
-            proposalvote.addressVoteCounts[account].againstVotes += numVotes;
-        } else {
-            revert InvalidVoteType();
-        }
+        proposalVote.proposalVoteCount += numVotes;
+        proposalVote.addressVoteCount[account] += numVotes;
 
         if (firstTimeVoting) {
-            proposalvote.addressesVoted.push(account);
+            proposalVote.addressesVoted.push(account);
         }
-        addressTotalCastVoteCounts[account] += numVotes;
+        addressTotalCastVoteCount[account] += numVotes;
         totalVotesCast += numVotes;
 
         // sorting and consequently rewards module compatibility is only available if downvoting is disabled and sorting enabled
-        if ((downvotingAllowed == 0) && (sortingEnabled == 1)) {
-            uint256 newForVotes = proposalvote.proposalVoteCounts.forVotes; // only check state var once to save on gas
-            uint256 oldForVotes = newForVotes - numVotes;
+        if (sortingEnabled == 1) {
+            uint256 newVotes = proposalVote.proposalVoteCount; // only check state var once to save on gas
+            uint256 oldVotes = newVotes - numVotes;
 
             // update map of forVotes => proposalId[] to be able to go from rank => proposalId.
-            // if oldForVotes is 0, then this proposal will not already be in this map, so we don't need to rm it
-            if (oldForVotes > 0) {
-                _rmProposalIdFromForVotesMap(proposalId, oldForVotes);
+            // if oldVotes is 0, then this proposal will not already be in this map, so we don't need to rm it
+            if (oldVotes > 0) {
+                _rmProposalIdFromVotesMap(proposalId, oldVotes);
             }
-            forVotesToProposalIds[newForVotes].push(proposalId);
+            votesToProposalIds[newVotes].push(proposalId);
 
-            _updateRanks(oldForVotes, newForVotes);
+            _updateRanks(oldVotes, newVotes);
         }
     }
 }
@@ -3023,7 +2973,7 @@ contract RewardsModule {
     mapping(uint256 => uint256) public shares; // Getter for the amount of shares held by a ranking.
     mapping(uint256 => uint256) public released; // Getter for the amount of Ether already released to a ranking.
     uint256[] public payees;
-    string private constant VERSION = "4.37"; // Private as to not clutter the ABI
+    string private constant VERSION = "5.1"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
@@ -3036,7 +2986,6 @@ contract RewardsModule {
     error PayeesSharesLengthMismatch();
     error MustHaveAtLeastOnePayee();
     error TotalSharesCannotBeZero();
-    error MustHaveDownvotingDisabled();
     error MustHaveSortingEnabled();
     error ContestMustBeCompleted();
     error PayoutRankCannotBeZero();
@@ -3129,7 +3078,6 @@ contract RewardsModule {
      * @dev Run release checks.
      */
     function runReleaseChecks(uint256 ranking) public view {
-        if (underlyingContest.downvotingAllowed() != 0) revert MustHaveDownvotingDisabled();
         if (underlyingContest.sortingEnabled() != 1) revert MustHaveSortingEnabled();
         if (underlyingContest.state() != Governor.ContestState.Completed) revert ContestMustBeCompleted();
         if (ranking == 0) revert PayoutRankCannotBeZero();
@@ -3152,7 +3100,7 @@ contract RewardsModule {
         else {
             uint256 rankValue = underlyingContest.sortedRanks(determinedRankingIdxInSortedRanks);
             Governor.ProposalCore memory rankingProposal = underlyingContest.getProposal(
-                underlyingContest.getOnlyProposalIdWithThisManyForVotes(rankValue) // if no ties there should only be one
+                underlyingContest.getOnlyProposalIdWithThisManyVotes(rankValue) // if no ties there should only be one
             );
             addressToPayOut = paysOutTarget ? rankingProposal.targetMetadata.targetAddress : rankingProposal.author;
         }
