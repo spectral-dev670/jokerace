@@ -1,174 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.0 ^0.8.1 ^0.8.19;
 
-// lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol
-
-// OpenZeppelin Contracts (last updated v4.9.0) (token/ERC20/IERC20.sol)
-
-/**
- * @dev Interface of the ERC20 standard as defined in the EIP.
- */
-interface IERC20 {
-    /**
-     * @dev Emitted when `value` tokens are moved from one account (`from`) to
-     * another (`to`).
-     *
-     * Note that `value` may be zero.
-     */
-    event Transfer(address indexed from, address indexed to, uint256 value);
-
-    /**
-     * @dev Emitted when the allowance of a `spender` for an `owner` is set by
-     * a call to {approve}. `value` is the new allowance.
-     */
-    event Approval(address indexed owner, address indexed spender, uint256 value);
-
-    /**
-     * @dev Returns the amount of tokens in existence.
-     */
-    function totalSupply() external view returns (uint256);
-
-    /**
-     * @dev Returns the amount of tokens owned by `account`.
-     */
-    function balanceOf(address account) external view returns (uint256);
-
-    /**
-     * @dev Moves `amount` tokens from the caller's account to `to`.
-     *
-     * Returns a boolean value indicating whether the operation succeeded.
-     *
-     * Emits a {Transfer} event.
-     */
-    function transfer(address to, uint256 amount) external returns (bool);
-
-    /**
-     * @dev Returns the remaining number of tokens that `spender` will be
-     * allowed to spend on behalf of `owner` through {transferFrom}. This is
-     * zero by default.
-     *
-     * This value changes when {approve} or {transferFrom} are called.
-     */
-    function allowance(address owner, address spender) external view returns (uint256);
-
-    /**
-     * @dev Sets `amount` as the allowance of `spender` over the caller's tokens.
-     *
-     * Returns a boolean value indicating whether the operation succeeded.
-     *
-     * IMPORTANT: Beware that changing an allowance with this method brings the risk
-     * that someone may use both the old and the new allowance by unfortunate
-     * transaction ordering. One possible solution to mitigate this race
-     * condition is to first reduce the spender's allowance to 0 and set the
-     * desired value afterwards:
-     * https://github.com/ethereum/EIPs/issues/20#issuecomment-263524729
-     *
-     * Emits an {Approval} event.
-     */
-    function approve(address spender, uint256 amount) external returns (bool);
-
-    /**
-     * @dev Moves `amount` tokens from `from` to `to` using the
-     * allowance mechanism. `amount` is then deducted from the caller's
-     * allowance.
-     *
-     * Returns a boolean value indicating whether the operation succeeded.
-     *
-     * Emits a {Transfer} event.
-     */
-    function transferFrom(address from, address to, uint256 amount) external returns (bool);
-}
-
-// lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Permit.sol
-
-// OpenZeppelin Contracts (last updated v4.9.4) (token/ERC20/extensions/IERC20Permit.sol)
-
-/**
- * @dev Interface of the ERC20 Permit extension allowing approvals to be made via signatures, as defined in
- * https://eips.ethereum.org/EIPS/eip-2612[EIP-2612].
- *
- * Adds the {permit} method, which can be used to change an account's ERC20 allowance (see {IERC20-allowance}) by
- * presenting a message signed by the account. By not relying on {IERC20-approve}, the token holder account doesn't
- * need to send a transaction, and thus is not required to hold Ether at all.
- *
- * ==== Security Considerations
- *
- * There are two important considerations concerning the use of `permit`. The first is that a valid permit signature
- * expresses an allowance, and it should not be assumed to convey additional meaning. In particular, it should not be
- * considered as an intention to spend the allowance in any specific way. The second is that because permits have
- * built-in replay protection and can be submitted by anyone, they can be frontrun. A protocol that uses permits should
- * take this into consideration and allow a `permit` call to fail. Combining these two aspects, a pattern that may be
- * generally recommended is:
- *
- * ```solidity
- * function doThingWithPermit(..., uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) public {
- *     try token.permit(msg.sender, address(this), value, deadline, v, r, s) {} catch {}
- *     doThing(..., value);
- * }
- *
- * function doThing(..., uint256 value) public {
- *     token.safeTransferFrom(msg.sender, address(this), value);
- *     ...
- * }
- * ```
- *
- * Observe that: 1) `msg.sender` is used as the owner, leaving no ambiguity as to the signer intent, and 2) the use of
- * `try/catch` allows the permit to fail and makes the code tolerant to frontrunning. (See also
- * {SafeERC20-safeTransferFrom}).
- *
- * Additionally, note that smart contract wallets (such as Argent or Safe) are not able to produce permit signatures, so
- * contracts should have entry points that don't rely on permit.
- */
-interface IERC20Permit {
-    /**
-     * @dev Sets `value` as the allowance of `spender` over ``owner``'s tokens,
-     * given ``owner``'s signed approval.
-     *
-     * IMPORTANT: The same issues {IERC20-approve} has related to transaction
-     * ordering also apply here.
-     *
-     * Emits an {Approval} event.
-     *
-     * Requirements:
-     *
-     * - `spender` cannot be the zero address.
-     * - `deadline` must be a timestamp in the future.
-     * - `v`, `r` and `s` must be a valid `secp256k1` signature from `owner`
-     * over the EIP712-formatted function arguments.
-     * - the signature must use ``owner``'s current nonce (see {nonces}).
-     *
-     * For more information on the signature format, see the
-     * https://eips.ethereum.org/EIPS/eip-2612#specification[relevant EIP
-     * section].
-     *
-     * CAUTION: See Security Considerations above.
-     */
-    function permit(
-        address owner,
-        address spender,
-        uint256 value,
-        uint256 deadline,
-        uint8 v,
-        bytes32 r,
-        bytes32 s
-    ) external;
-
-    /**
-     * @dev Returns the current nonce for `owner`. This value must be
-     * included whenever a signature is generated for {permit}.
-     *
-     * Every successful call to {permit} increases ``owner``'s nonce by one. This
-     * prevents a signature from being used multiple times.
-     */
-    function nonces(address owner) external view returns (uint256);
-
-    /**
-     * @dev Returns the domain separator used in the encoding of the signature for {permit}, as defined by {EIP712}.
-     */
-    // solhint-disable-next-line func-name-mixedcase
-    function DOMAIN_SEPARATOR() external view returns (bytes32);
-}
-
 // lib/openzeppelin-contracts/contracts/utils/Address.sol
 
 // OpenZeppelin Contracts (last updated v4.9.0) (utils/Address.sol)
@@ -411,6 +243,316 @@ library Address {
             revert(errorMessage);
         }
     }
+}
+
+// src/governance/utils/GovernorSorting.sol
+
+/**
+ * @dev Logic for sorting and ranking.
+ */
+abstract contract GovernorSorting {
+    // TLDR: This code maintains a sorted array.
+
+    // Because of the array rule below, the actual number of rankings that this contract will be able to track is determined by three things:
+    //      - RANK_LIMIT
+    //      - Woulda Beens (WBs)
+    //          The number of would-be ranked proposals (at the end of the contest if rankings were counted
+    //          without taking out deleted proposals) within the limit that are deleted and do not have other, non-deleted proposals
+    //          with the same amounts of votes/that are tied with them.
+    //      - To Tied or Deleted (TTDs), or to a previous TTD
+    //          The number of times a proposal's newValue goes into an index to tie it; an index that is already tied; an index that was last deleted;
+    //          or an index that wasn't garbage collected because it went to either one of last three cases or an index that also wasn't garbage
+    //          collected because of the same recursive logic, from a ranking that was in the tracked rankings at the time that vote was cast.
+    //
+    // The equation to calcluate how many rankings this contract will actually be able to track is:
+    // # of rankings GovernorSorting can track for a given contest = RANK_LIMIT - WBs - TTDs
+    //
+    // With this in mind, it is strongly reccomended to set RANK_LIMIT sufficiently high to create a buffer for
+    // WBs and TTDs that may occur in your contest. The thing to consider with regard to making it too high is just
+    // that it is more gas for users on average the higher that RANK_LIMIT is set.
+
+    uint256 public sortingEnabled; // Either 0 for false or 1 for true
+    uint256 public rankLimit; // RULE: Cannot be 0
+
+    // RULE: array length can never end lower than it started a transaction, otherwise erroneous ranking can happen
+    uint256[] public sortedRanks; // value is votes counts, has the constraint of no duplicate values.
+
+    constructor(uint256 sortingEnabled_, uint256 rankLimit_) {
+        sortingEnabled = sortingEnabled_;
+        rankLimit = rankLimit_;
+    }
+
+    /**
+     * @dev See {GovernorCountingSimple-getNumProposalsWithThisManyVotes}.
+     */
+    function getNumProposalsWithThisManyVotes(uint256 votes) public view virtual returns (uint256 count);
+
+    /**
+     * @dev Get the sortedRanks array.
+     */
+    function getSortedRanks() public view returns (uint256[] memory sortedRanksArray) {
+        return sortedRanks;
+    }
+
+    /**
+     * @dev Insert a new value into sortedRanks (this function is strictly O(n) or better).
+     *      We know at this point that the idx where it should go is in [0, sortedRanks.length - 1].
+     */
+    function _insertRank(
+        uint256 oldValue,
+        uint256 newValue,
+        uint256 sortedRanksLength,
+        uint256[] memory sortedRanksMemVar
+    ) internal {
+        // find the index to insert newValue at
+        uint256 insertingIndex;
+        for (uint256 index = 0; index < sortedRanksLength; index++) {
+            // is this value already in the array? (is this a TTD or to a previous TTD?)
+            if (newValue == sortedRanksMemVar[index]) {
+                // if so, we don't need to insert anything and the oldValue of this doesn't get cleaned up
+                return;
+            }
+
+            if (newValue > sortedRanksMemVar[index]) {
+                insertingIndex = index;
+                break;
+            }
+        }
+
+        // are we checking for the oldValue?
+        bool checkForOldValue = (oldValue > 0) && (getNumProposalsWithThisManyVotes(oldValue) == 0); // if there are props left with oldValue votes, we don't want to remove it
+        bool haveFoundOldValue = false;
+
+        // DO ANY SHIFTING? - we do not need to if 1. if we're checking for oldValue and 2. oldValue is at insertingIndex - if both of those are the case, then we don't need to update anything besides insertingIndex.
+        if (!(checkForOldValue && (sortedRanksMemVar[insertingIndex] == oldValue))) {
+            // DO SHIFTING FROM (insertingIndex, sortedRanksLength)?
+            //      - if insertingIndex == sortedRanksLength - 1, then there's nothing after it to shift down.
+            //      - also if this is the case + oldValue's not at insertingIndex, then don't need to worry about oldValue bc it's not in the array.
+            if (!(insertingIndex == sortedRanksLength - 1)) {
+                // SHIFT UNTIL/IF YOU FIND OLD VALUE IN THE RANGE (insertingIndex, sortedRanksLength) - go through and shift everything down until/if we hit oldValue.
+                // if we hit the limit then the last item will just be dropped).
+                for (uint256 index = insertingIndex + 1; index < sortedRanksLength; index++) {
+                    sortedRanks[index] = sortedRanksMemVar[index - 1];
+
+                    // STOP ONCE YOU FIND OLD VALUE - if I'm looking for it, once I shift a value into the index oldValue was in (if it's in here) I can stop!
+                    if (checkForOldValue && (sortedRanksMemVar[index] == oldValue)) {
+                        haveFoundOldValue = true;
+                        break;
+                    }
+                }
+            }
+
+            // SHIFT INTO NEW INDEX? - if we didn't run into oldValue and we wouldn't be trying to shift into index RANK_LIMIT, then
+            // go ahead and shift what was in sortedRanksLength - 1 into the next idx
+            if (!haveFoundOldValue && (sortedRanksLength < rankLimit)) {
+                sortedRanks.push(sortedRanksMemVar[sortedRanksLength - 1]);
+            }
+        }
+
+        // SET INSERTING IDX - now that everything's been accounted for, let's correctly set sortedRanks[insertingIndex]
+        sortedRanks[insertingIndex] = newValue;
+    }
+
+    /**
+     * @dev Keep things sorted as we go.
+     *      Only works for no downvoting bc dealing w what happens when something leaves the top ranks and needs to be *replaced* is an issue that necessitates the sorting of all the others, which we don't want to do bc gas.
+     *      Invariant: Because of no downvoting, and that a vote of 0 is not allowed, newValue will always be greater than oldValue.
+     */
+    function _updateRanks(uint256 oldValue, uint256 newValue) internal {
+        uint256 sortedRanksLength = sortedRanks.length; // only check state var once to save on gas
+        uint256[] memory sortedRanksMemVar = sortedRanks; // only check state var once to save on gas
+
+        // FIRST ENTRY? - if this is the first item ever then we just need to put it in idx 0 and that's it
+        if (sortedRanksLength == 0) {
+            sortedRanks.push(newValue);
+            return;
+        }
+
+        // SMALLER THAN CURRENT SMALLEST VAL?
+        // this also means that the old value was 0 (or less than the lowest value if sortedRanks.length == RANK_LIMIT and/or the array is full), so all good with regards to oldValue.
+        if (newValue < sortedRanksMemVar[sortedRanksLength - 1]) {
+            if (sortedRanksLength == rankLimit) {
+                // if we've reached the size limit of sortedRanks, then we're done here
+                return;
+            } else {
+                // otherwise, put this value in the index after the current smallest value
+                sortedRanks.push(newValue);
+                return;
+            }
+        }
+
+        // SO IT'S IN [0, sortedRanksLength - 1]!
+        // find where it should go and insert it.
+        _insertRank(oldValue, newValue, sortedRanksLength, sortedRanksMemVar);
+    }
+}
+
+// lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol
+
+// OpenZeppelin Contracts (last updated v4.9.0) (token/ERC20/IERC20.sol)
+
+/**
+ * @dev Interface of the ERC20 standard as defined in the EIP.
+ */
+interface IERC20 {
+    /**
+     * @dev Emitted when `value` tokens are moved from one account (`from`) to
+     * another (`to`).
+     *
+     * Note that `value` may be zero.
+     */
+    event Transfer(address indexed from, address indexed to, uint256 value);
+
+    /**
+     * @dev Emitted when the allowance of a `spender` for an `owner` is set by
+     * a call to {approve}. `value` is the new allowance.
+     */
+    event Approval(address indexed owner, address indexed spender, uint256 value);
+
+    /**
+     * @dev Returns the amount of tokens in existence.
+     */
+    function totalSupply() external view returns (uint256);
+
+    /**
+     * @dev Returns the amount of tokens owned by `account`.
+     */
+    function balanceOf(address account) external view returns (uint256);
+
+    /**
+     * @dev Moves `amount` tokens from the caller's account to `to`.
+     *
+     * Returns a boolean value indicating whether the operation succeeded.
+     *
+     * Emits a {Transfer} event.
+     */
+    function transfer(address to, uint256 amount) external returns (bool);
+
+    /**
+     * @dev Returns the remaining number of tokens that `spender` will be
+     * allowed to spend on behalf of `owner` through {transferFrom}. This is
+     * zero by default.
+     *
+     * This value changes when {approve} or {transferFrom} are called.
+     */
+    function allowance(address owner, address spender) external view returns (uint256);
+
+    /**
+     * @dev Sets `amount` as the allowance of `spender` over the caller's tokens.
+     *
+     * Returns a boolean value indicating whether the operation succeeded.
+     *
+     * IMPORTANT: Beware that changing an allowance with this method brings the risk
+     * that someone may use both the old and the new allowance by unfortunate
+     * transaction ordering. One possible solution to mitigate this race
+     * condition is to first reduce the spender's allowance to 0 and set the
+     * desired value afterwards:
+     * https://github.com/ethereum/EIPs/issues/20#issuecomment-263524729
+     *
+     * Emits an {Approval} event.
+     */
+    function approve(address spender, uint256 amount) external returns (bool);
+
+    /**
+     * @dev Moves `amount` tokens from `from` to `to` using the
+     * allowance mechanism. `amount` is then deducted from the caller's
+     * allowance.
+     *
+     * Returns a boolean value indicating whether the operation succeeded.
+     *
+     * Emits a {Transfer} event.
+     */
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
+
+// lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Permit.sol
+
+// OpenZeppelin Contracts (last updated v4.9.4) (token/ERC20/extensions/IERC20Permit.sol)
+
+/**
+ * @dev Interface of the ERC20 Permit extension allowing approvals to be made via signatures, as defined in
+ * https://eips.ethereum.org/EIPS/eip-2612[EIP-2612].
+ *
+ * Adds the {permit} method, which can be used to change an account's ERC20 allowance (see {IERC20-allowance}) by
+ * presenting a message signed by the account. By not relying on {IERC20-approve}, the token holder account doesn't
+ * need to send a transaction, and thus is not required to hold Ether at all.
+ *
+ * ==== Security Considerations
+ *
+ * There are two important considerations concerning the use of `permit`. The first is that a valid permit signature
+ * expresses an allowance, and it should not be assumed to convey additional meaning. In particular, it should not be
+ * considered as an intention to spend the allowance in any specific way. The second is that because permits have
+ * built-in replay protection and can be submitted by anyone, they can be frontrun. A protocol that uses permits should
+ * take this into consideration and allow a `permit` call to fail. Combining these two aspects, a pattern that may be
+ * generally recommended is:
+ *
+ * ```solidity
+ * function doThingWithPermit(..., uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) public {
+ *     try token.permit(msg.sender, address(this), value, deadline, v, r, s) {} catch {}
+ *     doThing(..., value);
+ * }
+ *
+ * function doThing(..., uint256 value) public {
+ *     token.safeTransferFrom(msg.sender, address(this), value);
+ *     ...
+ * }
+ * ```
+ *
+ * Observe that: 1) `msg.sender` is used as the owner, leaving no ambiguity as to the signer intent, and 2) the use of
+ * `try/catch` allows the permit to fail and makes the code tolerant to frontrunning. (See also
+ * {SafeERC20-safeTransferFrom}).
+ *
+ * Additionally, note that smart contract wallets (such as Argent or Safe) are not able to produce permit signatures, so
+ * contracts should have entry points that don't rely on permit.
+ */
+interface IERC20Permit {
+    /**
+     * @dev Sets `value` as the allowance of `spender` over ``owner``'s tokens,
+     * given ``owner``'s signed approval.
+     *
+     * IMPORTANT: The same issues {IERC20-approve} has related to transaction
+     * ordering also apply here.
+     *
+     * Emits an {Approval} event.
+     *
+     * Requirements:
+     *
+     * - `spender` cannot be the zero address.
+     * - `deadline` must be a timestamp in the future.
+     * - `v`, `r` and `s` must be a valid `secp256k1` signature from `owner`
+     * over the EIP712-formatted function arguments.
+     * - the signature must use ``owner``'s current nonce (see {nonces}).
+     *
+     * For more information on the signature format, see the
+     * https://eips.ethereum.org/EIPS/eip-2612#specification[relevant EIP
+     * section].
+     *
+     * CAUTION: See Security Considerations above.
+     */
+    function permit(
+        address owner,
+        address spender,
+        uint256 value,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s
+    ) external;
+
+    /**
+     * @dev Returns the current nonce for `owner`. This value must be
+     * included whenever a signature is generated for {permit}.
+     *
+     * Every successful call to {permit} increases ``owner``'s nonce by one. This
+     * prevents a signature from being used multiple times.
+     */
+    function nonces(address owner) external view returns (uint256);
+
+    /**
+     * @dev Returns the domain separator used in the encoding of the signature for {permit}, as defined by {EIP712}.
+     */
+    // solhint-disable-next-line func-name-mixedcase
+    function DOMAIN_SEPARATOR() external view returns (bytes32);
 }
 
 // lib/openzeppelin-contracts/contracts/utils/cryptography/MerkleProof.sol
@@ -1776,148 +1918,6 @@ library SafeCast {
     }
 }
 
-// src/governance/utils/GovernorSorting.sol
-
-/**
- * @dev Logic for sorting and ranking.
- */
-abstract contract GovernorSorting {
-    // TLDR: This code maintains a sorted array.
-
-    // Because of the array rule below, the actual number of rankings that this contract will be able to track is determined by three things:
-    //      - RANK_LIMIT
-    //      - Woulda Beens (WBs)
-    //          The number of would-be ranked proposals (at the end of the contest if rankings were counted
-    //          without taking out deleted proposals) within the limit that are deleted and do not have other, non-deleted proposals
-    //          with the same amounts of votes/that are tied with them.
-    //      - To Tied or Deleted (TTDs), or to a previous TTD
-    //          The number of times a proposal's newValue goes into an index to tie it; an index that is already tied; an index that was last deleted;
-    //          or an index that wasn't garbage collected because it went to either one of last three cases or an index that also wasn't garbage
-    //          collected because of the same recursive logic, from a ranking that was in the tracked rankings at the time that vote was cast.
-    //
-    // The equation to calcluate how many rankings this contract will actually be able to track is:
-    // # of rankings GovernorSorting can track for a given contest = RANK_LIMIT - WBs - TTDs
-    //
-    // With this in mind, it is strongly reccomended to set RANK_LIMIT sufficiently high to create a buffer for
-    // WBs and TTDs that may occur in your contest. The thing to consider with regard to making it too high is just
-    // that it is more gas for users on average the higher that RANK_LIMIT is set.
-
-    uint256 public sortingEnabled; // Either 0 for false or 1 for true
-    uint256 public rankLimit; // RULE: Cannot be 0
-
-    // RULE: array length can never end lower than it started a transaction, otherwise erroneous ranking can happen
-    uint256[] public sortedRanks; // value is votes counts, has the constraint of no duplicate values.
-
-    constructor(uint256 sortingEnabled_, uint256 rankLimit_) {
-        sortingEnabled = sortingEnabled_;
-        rankLimit = rankLimit_;
-    }
-
-    /**
-     * @dev See {GovernorCountingSimple-getNumProposalsWithThisManyVotes}.
-     */
-    function getNumProposalsWithThisManyVotes(uint256 votes) public view virtual returns (uint256 count);
-
-    /**
-     * @dev Get the sortedRanks array.
-     */
-    function getSortedRanks() public view returns (uint256[] memory sortedRanksArray) {
-        return sortedRanks;
-    }
-
-    /**
-     * @dev Insert a new value into sortedRanks (this function is strictly O(n) or better).
-     *      We know at this point that the idx where it should go is in [0, sortedRanks.length - 1].
-     */
-    function _insertRank(
-        uint256 oldValue,
-        uint256 newValue,
-        uint256 sortedRanksLength,
-        uint256[] memory sortedRanksMemVar
-    ) internal {
-        // find the index to insert newValue at
-        uint256 insertingIndex;
-        for (uint256 index = 0; index < sortedRanksLength; index++) {
-            // is this value already in the array? (is this a TTD or to a previous TTD?)
-            if (newValue == sortedRanksMemVar[index]) {
-                // if so, we don't need to insert anything and the oldValue of this doesn't get cleaned up
-                return;
-            }
-
-            if (newValue > sortedRanksMemVar[index]) {
-                insertingIndex = index;
-                break;
-            }
-        }
-
-        // are we checking for the oldValue?
-        bool checkForOldValue = (oldValue > 0) && (getNumProposalsWithThisManyVotes(oldValue) == 0); // if there are props left with oldValue votes, we don't want to remove it
-        bool haveFoundOldValue = false;
-
-        // DO ANY SHIFTING? - we do not need to if 1. if we're checking for oldValue and 2. oldValue is at insertingIndex - if both of those are the case, then we don't need to update anything besides insertingIndex.
-        if (!(checkForOldValue && (sortedRanksMemVar[insertingIndex] == oldValue))) {
-            // DO SHIFTING FROM (insertingIndex, sortedRanksLength)?
-            //      - if insertingIndex == sortedRanksLength - 1, then there's nothing after it to shift down.
-            //      - also if this is the case + oldValue's not at insertingIndex, then don't need to worry about oldValue bc it's not in the array.
-            if (!(insertingIndex == sortedRanksLength - 1)) {
-                // SHIFT UNTIL/IF YOU FIND OLD VALUE IN THE RANGE (insertingIndex, sortedRanksLength) - go through and shift everything down until/if we hit oldValue.
-                // if we hit the limit then the last item will just be dropped).
-                for (uint256 index = insertingIndex + 1; index < sortedRanksLength; index++) {
-                    sortedRanks[index] = sortedRanksMemVar[index - 1];
-
-                    // STOP ONCE YOU FIND OLD VALUE - if I'm looking for it, once I shift a value into the index oldValue was in (if it's in here) I can stop!
-                    if (checkForOldValue && (sortedRanksMemVar[index] == oldValue)) {
-                        haveFoundOldValue = true;
-                        break;
-                    }
-                }
-            }
-
-            // SHIFT INTO NEW INDEX? - if we didn't run into oldValue and we wouldn't be trying to shift into index RANK_LIMIT, then
-            // go ahead and shift what was in sortedRanksLength - 1 into the next idx
-            if (!haveFoundOldValue && (sortedRanksLength < rankLimit)) {
-                sortedRanks.push(sortedRanksMemVar[sortedRanksLength - 1]);
-            }
-        }
-
-        // SET INSERTING IDX - now that everything's been accounted for, let's correctly set sortedRanks[insertingIndex]
-        sortedRanks[insertingIndex] = newValue;
-    }
-
-    /**
-     * @dev Keep things sorted as we go.
-     *      Only works for no downvoting bc dealing w what happens when something leaves the top ranks and needs to be *replaced* is an issue that necessitates the sorting of all the others, which we don't want to do bc gas.
-     *      Invariant: Because of no downvoting, and that a vote of 0 is not allowed, newValue will always be greater than oldValue.
-     */
-    function _updateRanks(uint256 oldValue, uint256 newValue) internal {
-        uint256 sortedRanksLength = sortedRanks.length; // only check state var once to save on gas
-        uint256[] memory sortedRanksMemVar = sortedRanks; // only check state var once to save on gas
-
-        // FIRST ENTRY? - if this is the first item ever then we just need to put it in idx 0 and that's it
-        if (sortedRanksLength == 0) {
-            sortedRanks.push(newValue);
-            return;
-        }
-
-        // SMALLER THAN CURRENT SMALLEST VAL?
-        // this also means that the old value was 0 (or less than the lowest value if sortedRanks.length == RANK_LIMIT and/or the array is full), so all good with regards to oldValue.
-        if (newValue < sortedRanksMemVar[sortedRanksLength - 1]) {
-            if (sortedRanksLength == rankLimit) {
-                // if we've reached the size limit of sortedRanks, then we're done here
-                return;
-            } else {
-                // otherwise, put this value in the index after the current smallest value
-                sortedRanks.push(newValue);
-                return;
-            }
-        }
-
-        // SO IT'S IN [0, sortedRanksLength - 1]!
-        // find where it should go and insert it.
-        _insertRank(oldValue, newValue, sortedRanksLength, sortedRanksMemVar);
-    }
-}
-
 // src/governance/utils/GovernorMerkleVotes.sol
 
 // Forked from https://github.com/Anish-Agnihotri/merkle-airdrop-starter/blob/master/contracts/src/MerkleClaimERC20.sol
@@ -2205,7 +2205,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public constant MAX_FIELDS_METADATA_LENGTH = 10;
     uint256 public constant AMOUNT_FOR_SUMBITTER_PROOF = 10000000000000000000;
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // our hot wallet that we collect revenue to
-    string private constant VERSION = "5.4"; // Private as to not clutter the ABI
+    string private constant VERSION = "5.5"; // Private as to not clutter the ABI
 
     string public name; // The title of the contest
     string public prompt;
@@ -3098,7 +3098,8 @@ contract RewardsModule {
     mapping(uint256 => uint256) public shares; // Getter for the amount of shares held by a ranking.
     mapping(uint256 => uint256) public released; // Getter for the amount of Ether already released to a ranking.
     uint256[] public payees;
-    string private constant VERSION = "5.4"; // Private as to not clutter the ABI
+    string public constant MODULE_TYPE = "AUTHOR_REWARDS";
+    string private constant VERSION = "5.5"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
@@ -3118,6 +3119,7 @@ contract RewardsModule {
     error AccountNotDueNativePayment();
     error CannotPayOutToZeroAddress();
     error AccountNotDueERC20Payment();
+    error OnlyCreatorCanCancel();
     error OnlyCreatorCanWithdraw();
     error RankingCannotBeZero();
     error SharesCannotBeZero();
@@ -3214,29 +3216,37 @@ contract RewardsModule {
      * @dev Return address to pay out for a given ranking.
      */
     function getAddressToPayOut(uint256 ranking) public view returns (address) {
-        address addressToPayOut;
+        uint256 proposalIdOfRanking = getProposalIdOfRanking(ranking);
+        if (proposalIdOfRanking == 0) return creator;
+
+        Governor.ProposalCore memory proposalAtRanking = underlyingContest.getProposal(proposalIdOfRanking);
+        return paysOutTarget ? proposalAtRanking.targetMetadata.targetAddress : proposalAtRanking.author;
+    }
+
+    /**
+     * @dev Return the proposalId for a given ranking, 0 if tied.
+     */
+    function getProposalIdOfRanking(uint256 ranking) public view returns (uint256) {
+        uint256 proposalIdOfRanking;
         uint256 determinedRankingIdxInSortedRanks = underlyingContest.getRankIndex(ranking);
 
-        // if the ranking that we land on is tied or it's below a tied ranking, send to creator
+        // if the ranking that we land on is tied or it's below a tied ranking, return 0
         if (underlyingContest.isOrIsBelowTiedRank(determinedRankingIdxInSortedRanks)) {
-            addressToPayOut = creator;
-        }
-        // otherwise, determine proposal at ranking and pay out according to that
-        else {
+            proposalIdOfRanking = 0;
+        } else {
+            // otherwise, determine proposalId at ranking
             uint256 rankValue = underlyingContest.sortedRanks(determinedRankingIdxInSortedRanks);
-            Governor.ProposalCore memory rankingProposal = underlyingContest.getProposal(
-                underlyingContest.getOnlyProposalIdWithThisManyVotes(rankValue) // if no ties there should only be one
-            );
-            addressToPayOut = paysOutTarget ? rankingProposal.targetMetadata.targetAddress : rankingProposal.author;
+            proposalIdOfRanking = underlyingContest.getOnlyProposalIdWithThisManyVotes(rankValue); // if no ties there should only be one
         }
 
-        return addressToPayOut;
+        return proposalIdOfRanking;
     }
 
     /**
      * @dev Cancels the rewards module.
      */
     function cancel() public {
+        if (msg.sender != creator) revert OnlyCreatorCanCancel();
         canceled = true;
     }
 
@@ -3344,9 +3354,9 @@ contract RewardsModule {
  * @dev Extension of {Governor} for module management.
  */
 abstract contract GovernorModuleRegistry is Governor {
-    event OfficialRewardsModuleSet(RewardsModule oldOfficialRewardsModule, RewardsModule newOfficialRewardsModule);
+    event OfficialRewardsModuleSet(address oldOfficialRewardsModule, address newOfficialRewardsModule);
 
-    RewardsModule public officialRewardsModule;
+    address public officialRewardsModule;
 
     error OnlyCreatorCanSetRewardsModule();
     error OfficialRewardsModuleMustPointToThisContest();
@@ -3354,12 +3364,12 @@ abstract contract GovernorModuleRegistry is Governor {
     /**
      * @dev Get the official rewards module contract for this contest (effectively reverse record).
      */
-    function setOfficialRewardsModule(RewardsModule officialRewardsModule_) public {
+    function setOfficialRewardsModule(address officialRewardsModule_) public {
         if (msg.sender != creator) revert OnlyCreatorCanSetRewardsModule();
-        if (address(officialRewardsModule_.underlyingContest()) != address(this)) {
+        if (address(RewardsModule(payable(officialRewardsModule_)).underlyingContest()) != address(this)) {
             revert OfficialRewardsModuleMustPointToThisContest();
         }
-        RewardsModule oldOfficialRewardsModule = officialRewardsModule;
+        address oldOfficialRewardsModule = officialRewardsModule;
         officialRewardsModule = officialRewardsModule_;
         emit OfficialRewardsModuleSet(oldOfficialRewardsModule, officialRewardsModule_);
     }
