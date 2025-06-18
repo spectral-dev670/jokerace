@@ -2205,7 +2205,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public constant MAX_FIELDS_METADATA_LENGTH = 10;
     uint256 public constant AMOUNT_FOR_SUMBITTER_PROOF = 10000000000000000000;
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // our hot wallet that we collect revenue to
-    string private constant VERSION = "5.5"; // Private as to not clutter the ABI
+    string private constant VERSION = "5.6"; // Private as to not clutter the ABI
 
     string public name; // The title of the contest
     string public prompt;
@@ -3099,7 +3099,7 @@ contract RewardsModule {
     mapping(uint256 => uint256) public released; // Getter for the amount of Ether already released to a ranking.
     uint256[] public payees;
     string public constant MODULE_TYPE = "AUTHOR_REWARDS";
-    string private constant VERSION = "5.5"; // Private as to not clutter the ABI
+    string private constant VERSION = "5.6"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
@@ -3378,7 +3378,10 @@ abstract contract GovernorModuleRegistry is Governor {
 // src/Contest.sol
 
 contract Contest is GovernorCountingSimple, GovernorModuleRegistry, GovernorEngagement {
+    uint256 public constant SECONDS_IN_WEEK = 604800;
+
     error PayPerVoteMustBeEnabledForAnyoneCanVote();
+    error PeriodsCannotBeMoreThanAWeek();
 
     constructor(
         string memory _name,
@@ -3393,6 +3396,13 @@ contract Contest is GovernorCountingSimple, GovernorModuleRegistry, GovernorEnga
     {
         if (_votingMerkleRoot == 0 && _constructorArgs.intConstructorArgs.payPerVote == 0) {
             revert PayPerVoteMustBeEnabledForAnyoneCanVote();
+        }
+
+        if (
+            (_constructorArgs.intConstructorArgs.votingDelay > SECONDS_IN_WEEK)
+                || (_constructorArgs.intConstructorArgs.votingPeriod > SECONDS_IN_WEEK)
+        ) {
+            revert PeriodsCannotBeMoreThanAWeek();
         }
     }
 }
