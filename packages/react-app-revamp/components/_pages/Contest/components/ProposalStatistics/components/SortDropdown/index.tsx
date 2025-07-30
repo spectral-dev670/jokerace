@@ -6,19 +6,18 @@ function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
 }
 
-const options = [
-  { value: "random", label: "Random" },
-  { value: "mostRecent", label: "Most Recent" },
-  { value: "leastRecent", label: "Least Recent" },
-  { value: "votes", label: "Votes" },
-];
+export interface SortOption {
+  property: string;
+  label: string;
+}
 
-interface SortProposalsDropdownProps {
+interface SortDropdownProps {
+  options: SortOption[];
   defaultValue: string;
   onChange?: (value: string) => void;
 }
 
-const SortProposalsDropdown: FC<SortProposalsDropdownProps> = ({ defaultValue, onChange }) => {
+const SortDropdown: FC<SortDropdownProps> = ({ options, defaultValue, onChange }) => {
   const [selectedValue, setSelectedValue] = useState(defaultValue);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +26,7 @@ const SortProposalsDropdown: FC<SortProposalsDropdownProps> = ({ defaultValue, o
     onChange?.(value);
   };
 
-  const selectedLabel = options.find(option => option.value === selectedValue)?.label || defaultValue;
+  const selectedLabel = options.find(option => option.property === selectedValue)?.label || defaultValue;
 
   return (
     <Menu as="div" className="relative inline-block text-left" ref={menuRef}>
@@ -47,16 +46,16 @@ const SortProposalsDropdown: FC<SortProposalsDropdownProps> = ({ defaultValue, o
       >
         <MenuItems className="absolute overflow-x-auto md:-right-2 z-10 mt-4 w-36 rounded-md shadow-sort-proposal-dropdown focus:outline-none">
           {options.map(option => (
-            <MenuItem key={option.value}>
+            <MenuItem key={option.property}>
               {({ focus }) => (
                 <button
                   type="button"
                   className={classNames(
                     focus ? "bg-neutral-2" : "bg-true-black",
                     "block w-full px-4 py-2 text-left text-[16px]",
-                    option.value === selectedValue ? "font-bold" : "",
+                    option.property === selectedValue ? "font-bold" : "",
                   )}
-                  onClick={() => handleSelectionChange(option.value)}
+                  onClick={() => handleSelectionChange(option.property)}
                 >
                   {option.label}
                 </button>
@@ -69,4 +68,4 @@ const SortProposalsDropdown: FC<SortProposalsDropdownProps> = ({ defaultValue, o
   );
 };
 
-export default SortProposalsDropdown;
+export default SortDropdown;
