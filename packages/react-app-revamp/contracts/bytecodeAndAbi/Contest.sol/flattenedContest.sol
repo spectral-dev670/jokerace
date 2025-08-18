@@ -5259,7 +5259,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
     uint256 public constant PRICE_CURVE_UPDATE_INTERVAL = 60; // How often the price curve updates if applicable.
     uint256 public constant COST_ROUNDING_VALUE = 1e12; // Used for rounding costs, means cost to propose or vote can't be less than 1e18/this.
-    string private constant VERSION = "5.11"; // Private as to not clutter the ABI.
+    string private constant VERSION = "5.12"; // Private as to not clutter the ABI.
 
     string public name; // The title of the contest
     string public prompt;
@@ -6167,8 +6167,8 @@ contract RewardsModule {
     uint256[] public payees;
     string public constant MODULE_TYPE = "AUTHOR_REWARDS";
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
-    uint256 JK_LABS_CANCEL_DELAY = 604800; // One week
-    string private constant VERSION = "5.11"; // Private as to not clutter the ABI
+    uint256 public constant JK_LABS_CANCEL_DELAY = 604800; // One week
+    string private constant VERSION = "5.12"; // Private as to not clutter the ABI
 
     mapping(IERC20 => uint256) public erc20TotalReleased;
     mapping(IERC20 => mapping(uint256 => uint256)) public erc20Released;
