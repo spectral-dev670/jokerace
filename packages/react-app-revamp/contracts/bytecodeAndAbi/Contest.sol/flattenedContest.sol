@@ -1227,233 +1227,6 @@ interface IERC20Permit {
     function DOMAIN_SEPARATOR() external view returns (bytes32);
 }
 
-// lib/openzeppelin-contracts/contracts/utils/cryptography/MerkleProof.sol
-
-// OpenZeppelin Contracts (last updated v4.9.2) (utils/cryptography/MerkleProof.sol)
-
-/**
- * @dev These functions deal with verification of Merkle Tree proofs.
- *
- * The tree and the proofs can be generated using our
- * https://github.com/OpenZeppelin/merkle-tree[JavaScript library].
- * You will find a quickstart guide in the readme.
- *
- * WARNING: You should avoid using leaf values that are 64 bytes long prior to
- * hashing, or use a hash function other than keccak256 for hashing leaves.
- * This is because the concatenation of a sorted pair of internal nodes in
- * the merkle tree could be reinterpreted as a leaf value.
- * OpenZeppelin's JavaScript library generates merkle trees that are safe
- * against this attack out of the box.
- */
-library MerkleProof {
-    /**
-     * @dev Returns true if a `leaf` can be proved to be a part of a Merkle tree
-     * defined by `root`. For this, a `proof` must be provided, containing
-     * sibling hashes on the branch from the leaf to the root of the tree. Each
-     * pair of leaves and each pair of pre-images are assumed to be sorted.
-     */
-    function verify(bytes32[] memory proof, bytes32 root, bytes32 leaf) internal pure returns (bool) {
-        return processProof(proof, leaf) == root;
-    }
-
-    /**
-     * @dev Calldata version of {verify}
-     *
-     * _Available since v4.7._
-     */
-    function verifyCalldata(bytes32[] calldata proof, bytes32 root, bytes32 leaf) internal pure returns (bool) {
-        return processProofCalldata(proof, leaf) == root;
-    }
-
-    /**
-     * @dev Returns the rebuilt hash obtained by traversing a Merkle tree up
-     * from `leaf` using `proof`. A `proof` is valid if and only if the rebuilt
-     * hash matches the root of the tree. When processing the proof, the pairs
-     * of leafs & pre-images are assumed to be sorted.
-     *
-     * _Available since v4.4._
-     */
-    function processProof(bytes32[] memory proof, bytes32 leaf) internal pure returns (bytes32) {
-        bytes32 computedHash = leaf;
-        for (uint256 i = 0; i < proof.length; i++) {
-            computedHash = _hashPair(computedHash, proof[i]);
-        }
-        return computedHash;
-    }
-
-    /**
-     * @dev Calldata version of {processProof}
-     *
-     * _Available since v4.7._
-     */
-    function processProofCalldata(bytes32[] calldata proof, bytes32 leaf) internal pure returns (bytes32) {
-        bytes32 computedHash = leaf;
-        for (uint256 i = 0; i < proof.length; i++) {
-            computedHash = _hashPair(computedHash, proof[i]);
-        }
-        return computedHash;
-    }
-
-    /**
-     * @dev Returns true if the `leaves` can be simultaneously proven to be a part of a merkle tree defined by
-     * `root`, according to `proof` and `proofFlags` as described in {processMultiProof}.
-     *
-     * CAUTION: Not all merkle trees admit multiproofs. See {processMultiProof} for details.
-     *
-     * _Available since v4.7._
-     */
-    function multiProofVerify(
-        bytes32[] memory proof,
-        bool[] memory proofFlags,
-        bytes32 root,
-        bytes32[] memory leaves
-    ) internal pure returns (bool) {
-        return processMultiProof(proof, proofFlags, leaves) == root;
-    }
-
-    /**
-     * @dev Calldata version of {multiProofVerify}
-     *
-     * CAUTION: Not all merkle trees admit multiproofs. See {processMultiProof} for details.
-     *
-     * _Available since v4.7._
-     */
-    function multiProofVerifyCalldata(
-        bytes32[] calldata proof,
-        bool[] calldata proofFlags,
-        bytes32 root,
-        bytes32[] memory leaves
-    ) internal pure returns (bool) {
-        return processMultiProofCalldata(proof, proofFlags, leaves) == root;
-    }
-
-    /**
-     * @dev Returns the root of a tree reconstructed from `leaves` and sibling nodes in `proof`. The reconstruction
-     * proceeds by incrementally reconstructing all inner nodes by combining a leaf/inner node with either another
-     * leaf/inner node or a proof sibling node, depending on whether each `proofFlags` item is true or false
-     * respectively.
-     *
-     * CAUTION: Not all merkle trees admit multiproofs. To use multiproofs, it is sufficient to ensure that: 1) the tree
-     * is complete (but not necessarily perfect), 2) the leaves to be proven are in the opposite order they are in the
-     * tree (i.e., as seen from right to left starting at the deepest layer and continuing at the next layer).
-     *
-     * _Available since v4.7._
-     */
-    function processMultiProof(
-        bytes32[] memory proof,
-        bool[] memory proofFlags,
-        bytes32[] memory leaves
-    ) internal pure returns (bytes32 merkleRoot) {
-        // This function rebuilds the root hash by traversing the tree up from the leaves. The root is rebuilt by
-        // consuming and producing values on a queue. The queue starts with the `leaves` array, then goes onto the
-        // `hashes` array. At the end of the process, the last hash in the `hashes` array should contain the root of
-        // the merkle tree.
-        uint256 leavesLen = leaves.length;
-        uint256 proofLen = proof.length;
-        uint256 totalHashes = proofFlags.length;
-
-        // Check proof validity.
-        require(leavesLen + proofLen - 1 == totalHashes, "MerkleProof: invalid multiproof");
-
-        // The xxxPos values are "pointers" to the next value to consume in each array. All accesses are done using
-        // `xxx[xxxPos++]`, which return the current value and increment the pointer, thus mimicking a queue's "pop".
-        bytes32[] memory hashes = new bytes32[](totalHashes);
-        uint256 leafPos = 0;
-        uint256 hashPos = 0;
-        uint256 proofPos = 0;
-        // At each step, we compute the next hash using two values:
-        // - a value from the "main queue". If not all leaves have been consumed, we get the next leaf, otherwise we
-        //   get the next hash.
-        // - depending on the flag, either another value from the "main queue" (merging branches) or an element from the
-        //   `proof` array.
-        for (uint256 i = 0; i < totalHashes; i++) {
-            bytes32 a = leafPos < leavesLen ? leaves[leafPos++] : hashes[hashPos++];
-            bytes32 b = proofFlags[i]
-                ? (leafPos < leavesLen ? leaves[leafPos++] : hashes[hashPos++])
-                : proof[proofPos++];
-            hashes[i] = _hashPair(a, b);
-        }
-
-        if (totalHashes > 0) {
-            require(proofPos == proofLen, "MerkleProof: invalid multiproof");
-            unchecked {
-                return hashes[totalHashes - 1];
-            }
-        } else if (leavesLen > 0) {
-            return leaves[0];
-        } else {
-            return proof[0];
-        }
-    }
-
-    /**
-     * @dev Calldata version of {processMultiProof}.
-     *
-     * CAUTION: Not all merkle trees admit multiproofs. See {processMultiProof} for details.
-     *
-     * _Available since v4.7._
-     */
-    function processMultiProofCalldata(
-        bytes32[] calldata proof,
-        bool[] calldata proofFlags,
-        bytes32[] memory leaves
-    ) internal pure returns (bytes32 merkleRoot) {
-        // This function rebuilds the root hash by traversing the tree up from the leaves. The root is rebuilt by
-        // consuming and producing values on a queue. The queue starts with the `leaves` array, then goes onto the
-        // `hashes` array. At the end of the process, the last hash in the `hashes` array should contain the root of
-        // the merkle tree.
-        uint256 leavesLen = leaves.length;
-        uint256 proofLen = proof.length;
-        uint256 totalHashes = proofFlags.length;
-
-        // Check proof validity.
-        require(leavesLen + proofLen - 1 == totalHashes, "MerkleProof: invalid multiproof");
-
-        // The xxxPos values are "pointers" to the next value to consume in each array. All accesses are done using
-        // `xxx[xxxPos++]`, which return the current value and increment the pointer, thus mimicking a queue's "pop".
-        bytes32[] memory hashes = new bytes32[](totalHashes);
-        uint256 leafPos = 0;
-        uint256 hashPos = 0;
-        uint256 proofPos = 0;
-        // At each step, we compute the next hash using two values:
-        // - a value from the "main queue". If not all leaves have been consumed, we get the next leaf, otherwise we
-        //   get the next hash.
-        // - depending on the flag, either another value from the "main queue" (merging branches) or an element from the
-        //   `proof` array.
-        for (uint256 i = 0; i < totalHashes; i++) {
-            bytes32 a = leafPos < leavesLen ? leaves[leafPos++] : hashes[hashPos++];
-            bytes32 b = proofFlags[i]
-                ? (leafPos < leavesLen ? leaves[leafPos++] : hashes[hashPos++])
-                : proof[proofPos++];
-            hashes[i] = _hashPair(a, b);
-        }
-
-        if (totalHashes > 0) {
-            require(proofPos == proofLen, "MerkleProof: invalid multiproof");
-            unchecked {
-                return hashes[totalHashes - 1];
-            }
-        } else if (leavesLen > 0) {
-            return leaves[0];
-        } else {
-            return proof[0];
-        }
-    }
-
-    function _hashPair(bytes32 a, bytes32 b) private pure returns (bytes32) {
-        return a < b ? _efficientHash(a, b) : _efficientHash(b, a);
-    }
-
-    function _efficientHash(bytes32 a, bytes32 b) private pure returns (bytes32 value) {
-        /// @solidity memory-safe-assembly
-        assembly {
-            mstore(0x00, a)
-            mstore(0x20, b)
-            value := keccak256(0x00, 0x40)
-        }
-    }
-}
-
 // lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol
 
 // OpenZeppelin Contracts (last updated v4.8.0) (utils/math/SafeCast.sol)
@@ -2587,59 +2360,6 @@ library SafeCast {
         // Note: Unsafe cast below is okay because `type(int256).max` is guaranteed to be positive
         require(value <= uint256(type(int256).max), "SafeCast: value doesn't fit in an int256");
         return int256(value);
-    }
-}
-
-// src/governance/utils/GovernorMerkleVotes.sol
-
-// Forked from https://github.com/Anish-Agnihotri/merkle-airdrop-starter/blob/master/contracts/src/MerkleClaimERC20.sol
-
-/// ============ Imports ============
-
- // OZ: MerkleProof
-
-/// @title GovernorMerkleVotes
-abstract contract GovernorMerkleVotes {
-    /// ============ Immutable storage ============
-
-    /// @notice Participant inclusion roots
-    bytes32 public submissionMerkleRoot;
-    bytes32 public votingMerkleRoot;
-
-    /// ============ Errors ============
-
-    /// @notice Thrown if address/amount are not part of Merkle tree
-    error NotInMerkle();
-
-    /// ============ Constructor ============
-
-    /// @notice Creates a new GovernorMerkleVotes contract
-    /// @param _submissionMerkleRoot of participants
-    /// @param _votingMerkleRoot of participants
-    constructor(bytes32 _submissionMerkleRoot, bytes32 _votingMerkleRoot) {
-        submissionMerkleRoot = _submissionMerkleRoot; // Update root
-        votingMerkleRoot = _votingMerkleRoot; // Update root
-    }
-
-    /// ============ Functions ============
-
-    /// @notice Allows checking of proofs for an address
-    /// @param addressToCheck address of participant
-    /// @param amount to check that the participant has the correct amount
-    /// @param proof merkle proof to prove address and amount are in tree
-    /// @param voting true if this is for a voting proof, false if this is for a submission proof
-    function checkProof(address addressToCheck, uint256 amount, bytes32[] calldata proof, bool voting)
-        public
-        view
-        returns (bool verified)
-    {
-        // Verify merkle proof, or revert if not in tree
-        bytes32 leaf = keccak256(abi.encodePacked(addressToCheck, amount));
-        bool isValidLeaf = voting
-            ? MerkleProof.verify(proof, votingMerkleRoot, leaf)
-            : MerkleProof.verify(proof, submissionMerkleRoot, leaf);
-        if (!isValidLeaf) revert NotInMerkle();
-        return true;
     }
 }
 
@@ -5115,7 +4835,7 @@ using {
 /// @dev The result is rounded toward zero.
 /// @param x The UD60x18 number to convert.
 /// @return result The same number in basic integer form.
-function convert_1(UD60x18 x) pure returns (uint256 result) {
+function convert_0(UD60x18 x) pure returns (uint256 result) {
     result = UD60x18.unwrap(x) / uUNIT_3;
 }
 
@@ -5126,7 +4846,7 @@ function convert_1(UD60x18 x) pure returns (uint256 result) {
 ///
 /// @param x The basic integer to convert.
 /// @param result The same number converted to UD60x18.
-function convert_0(uint256 x) pure returns (UD60x18 result) {
+function convert_1(uint256 x) pure returns (UD60x18 result) {
     if (x > uMAX_UD60x18 / uUNIT_3) {
         revert PRBMath_UD60x18_Convert_Overflow(x);
     }
@@ -5162,7 +4882,7 @@ function convert_0(uint256 x) pure returns (UD60x18 result) {
 /**
  * @dev Core of the governance system, designed to be extended though various modules.
  */
-abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
+abstract contract Governor is GovernorSorting {
     using SafeCast for uint256;
 
     enum ContestState {
@@ -5190,6 +4910,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     }
 
     struct IntConstructorArgs {
+        uint256 anyoneCanSubmit;
         uint256 contestStart;
         uint256 votingDelay;
         uint256 votingPeriod;
@@ -5200,12 +4921,13 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         uint256 percentageToCreator;
         uint256 costToPropose;
         uint256 costToVote;
-        uint256 payPerVote;
         uint256 priceCurveType;
         uint256 multiple;
     }
 
     struct ConstructorArgs {
+        string name;
+        string prompt;
         IntConstructorArgs intConstructorArgs;
         address creatorSplitDestination;
         address jkLabsSplitDestination;
@@ -5259,11 +4981,12 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
     uint256 public constant PRICE_CURVE_UPDATE_INTERVAL = 60; // How often the price curve updates if applicable.
     uint256 public constant COST_ROUNDING_VALUE = 1e12; // Used for rounding costs, means cost to propose or vote can't be less than 1e18/this.
-    string private constant VERSION = "5.14"; // Private as to not clutter the ABI.
+    string private constant VERSION = "6.1"; // Private as to not clutter the ABI.
 
     string public name; // The title of the contest
     string public prompt;
     address public creator;
+    uint256 public anyoneCanSubmit; // If 1, anyone can submit; if 0, only creator can submit.
     uint256 public contestStart; // The Unix timestamp that the contest starts at.
     uint256 public votingDelay; // Number of seconds that submissions are open.
     uint256 public votingPeriod; // Number of seconds that voting is open.
@@ -5271,13 +4994,12 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     uint256 public maxProposalCount; // Max number of proposals allowed in this contest.
     uint256 public percentageToCreator;
     uint256 public costToPropose;
-    uint256 public costToVote; // Per txn if payPerVote is 0, per vote if 1 and flat price curve, starting/minimum price if 1 and exp curve
-    uint256 public payPerVote; // If this contest is pay per vote (as opposed to pay per vote transaction).
+    uint256 public costToVote; // Cost per vote if flat price curve, starting/minimum price if exp curve
     uint256 public priceCurveType; // Enum value of PriceCurveTypes.
     uint256 public multiple; // Exponent multiple for an exponential price curve if applicable.
     address public creatorSplitDestination; // Where the creator split of revenue goes.
     address public jkLabsSplitDestination; // Where the jk labs split of revenue goes.
-    string public metadataFieldsSchema; // JSON Schema of what the metadata fields are
+    string public metadataFieldsSchema; // JSON Schema of what the metadata fields are.
 
     uint256[] public proposalIds;
     uint256[] public deletedProposalIds;
@@ -5287,10 +5009,6 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     mapping(address => uint256) public numSubmissions;
     address[] public proposalAuthors;
     address[] public addressesThatHaveVoted;
-
-    mapping(address => uint256) public addressTotalVotes;
-    mapping(address => bool) public addressTotalVotesVerified;
-    mapping(address => bool) public addressSubmitterVerified;
 
     error AuthorIsNotSender(address author, address sender);
     error ZeroSignersInSafeMetadata();
@@ -5303,7 +5021,7 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
     error IncorrectCostSent(uint256 msgValue, uint256 costToVote);
 
-    error AddressNotPermissionedToSubmit();
+    error OnlyCreatorCanSubmit();
     error ContestMustBeQueuedToPropose(ContestState currentState);
     error ContestMustBeActiveToVote(ContestState currentState);
     error ContestMustBeActiveToGetCurrentVotePrice(ContestState currentState);
@@ -5313,7 +5031,6 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
     error CannotVoteOnDeletedProposal();
     error NeedAtLeastOneVoteToVote();
-    error NotAPayPerVoteContest();
     error CannotVoteLessThanOneVoteInPayPerVote();
 
     error NeedToSubmitWithProofFirst();
@@ -5334,9 +5051,10 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     error OnlyJkLabsCanAmend();
     error OnlyCreatorCanAmend();
 
-    constructor(string memory name_, string memory prompt_, ConstructorArgs memory constructorArgs_) {
-        name = name_;
-        prompt = prompt_;
+    constructor(ConstructorArgs memory constructorArgs_) {
+        name = constructorArgs_.name;
+        prompt = constructorArgs_.prompt;
+        anyoneCanSubmit = constructorArgs_.intConstructorArgs.anyoneCanSubmit;
         creator = msg.sender;
         contestStart = constructorArgs_.intConstructorArgs.contestStart;
         votingDelay = constructorArgs_.intConstructorArgs.votingDelay;
@@ -5346,22 +5064,13 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         percentageToCreator = constructorArgs_.intConstructorArgs.percentageToCreator;
         costToPropose = constructorArgs_.intConstructorArgs.costToPropose;
         costToVote = constructorArgs_.intConstructorArgs.costToVote;
-        payPerVote = constructorArgs_.intConstructorArgs.payPerVote;
         priceCurveType = constructorArgs_.intConstructorArgs.priceCurveType;
         multiple = constructorArgs_.intConstructorArgs.multiple;
         creatorSplitDestination = constructorArgs_.creatorSplitDestination;
         jkLabsSplitDestination = constructorArgs_.jkLabsSplitDestination;
         metadataFieldsSchema = constructorArgs_.metadataFieldsSchema;
 
-        emit JokeraceCreated(
-            VERSION,
-            name_,
-            prompt_,
-            msg.sender,
-            constructorArgs_.intConstructorArgs.contestStart,
-            constructorArgs_.intConstructorArgs.votingDelay,
-            constructorArgs_.intConstructorArgs.votingPeriod
-        ); // emit upon creation to be able to easily find jokeraces on a chain
+        emit JokeraceCreated(VERSION, name, prompt, creator, contestStart, votingDelay, votingPeriod); // emit upon creation to be able to easily find jokeraces on a chain
     }
 
     function version() public pure returns (string memory) {
@@ -5492,27 +5201,18 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
 
     /**
      * @dev Register a vote with a given support and voting weight.
-     *
-     * Note: Support is generic and can represent various things depending on the voting system used.
      */
-    function _countVote(uint256 proposalId, address account, uint256 numVotes, uint256 totalVotes) internal virtual;
+    function _countVote(uint256 proposalId, address account, uint256 numVotes) internal virtual;
 
     /**
-     * @dev Verifies that `account` is permissioned to propose via merkle proof.
+     * @dev Verifies that `account` is permissioned to propose.
      */
-    function verifyProposer(address account, bytes32[] calldata proof) public {
-        if (!addressSubmitterVerified[account]) {
-            if (submissionMerkleRoot == 0) {
-                // if the submission root is 0, then anyone can submit
-                return;
-            }
-            checkProof(account, AMOUNT_FOR_SUMBITTER_PROOF, proof, false); // will revert with NotInMerkle if not valid
-            addressSubmitterVerified[account] = true;
-        }
+    function verifyProposer() public view {
+        if ((anyoneCanSubmit != 1) && (msg.sender != creator)) revert OnlyCreatorCanSubmit();
     }
 
     /**
-     * @dev Verifies that all of the metadata in the proposal is valid.
+     * @dev Confirms that all of the metadata in the proposal is valid.
      */
     function validateProposalData(ProposalCore memory proposal) public view {
         if (proposal.author != msg.sender) revert AuthorIsNotSender(proposal.author, msg.sender);
@@ -5541,10 +5241,9 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     }
 
     /**
-     * @dev Returns the current cost per vote if the contest is payPerVote.
+     * @dev Returns the current cost per vote.
      */
     function currentPricePerVote() public view returns (uint256) {
-        if (payPerVote != 1) revert NotAPayPerVoteContest();
         if (state() != ContestState.Active) revert ContestMustBeActiveToGetCurrentVotePrice(state());
 
         if (PriceCurveTypes(priceCurveType) == PriceCurveTypes.Exponential) {
@@ -5569,12 +5268,8 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         if (currentAction == Actions.Submit) {
             actionCost = costToPropose;
         } else if (currentAction == Actions.Vote) {
-            if (payPerVote == 1) {
-                if (numVotes < 1 ether) revert CannotVoteLessThanOneVoteInPayPerVote();
-                actionCost = currentPricePerVote() * (numVotes / 1 ether); // we don't allow <1 vote to be cast in a pay per vote txn bc this would underflow
-            } else {
-                actionCost = costToVote;
-            }
+            if (numVotes < 1 ether) revert CannotVoteLessThanOneVoteInPayPerVote();
+            actionCost = currentPricePerVote() * (numVotes / 1 ether); // we don't allow <1 vote to be cast bc this would underflow
         } else {
             actionCost = 0;
         }
@@ -5606,28 +5301,10 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     /**
      * @dev Create a new proposal.
      */
-    function propose(ProposalCore calldata proposal, bytes32[] calldata proof) public payable returns (uint256) {
+    function propose(ProposalCore calldata proposal) public payable returns (uint256) {
         uint256 actionCost = _determineCorrectAmountSent(Actions.Submit, 0);
 
-        verifyProposer(msg.sender, proof);
-        validateProposalData(proposal);
-        uint256 proposalId = _castProposal(proposal);
-
-        _distributeCost(actionCost);
-
-        return proposalId;
-    }
-
-    /**
-     * @dev Create a new proposal without a proof if you have already proposed with a proof.
-     */
-    function proposeWithoutProof(ProposalCore calldata proposal) public payable returns (uint256) {
-        uint256 actionCost = _determineCorrectAmountSent(Actions.Submit, 0);
-
-        if (submissionMerkleRoot != 0) {
-            // if the submission root is 0, then anyone can submit; otherwise, this address needs to have been verified
-            if (!addressSubmitterVerified[msg.sender]) revert NeedToSubmitWithProofFirst();
-        }
+        verifyProposer();
         validateProposalData(proposal);
         uint256 proposalId = _castProposal(proposal);
 
@@ -5710,28 +5387,12 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     }
 
     /**
-     * @dev Verifies that `account` is permissioned to vote with `totalVotes` via merkle proof.
+     * @dev Cast a vote.
      */
-    function verifyVoter(address account, uint256 totalVotes, bytes32[] calldata proof) public {
-        if (votingMerkleRoot != 0 && !addressTotalVotesVerified[account]) {
-            checkProof(account, totalVotes, proof, true); // will revert with NotInMerkle if not valid
-            addressTotalVotes[account] = totalVotes;
-            addressTotalVotesVerified[account] = true;
-        }
-    }
-
-    /**
-     * @dev Cast a vote with a merkle proof.
-     */
-    function castVote(uint256 proposalId, uint256 totalVotes, uint256 numVotes, bytes32[] calldata proof)
-        public
-        payable
-        returns (uint256)
-    {
+    function castVote(uint256 proposalId, uint256 numVotes) public payable returns (uint256) {
         uint256 actionCost = _determineCorrectAmountSent(Actions.Vote, numVotes);
 
         if (proposalIsDeleted[proposalId]) revert CannotVoteOnDeletedProposal();
-        verifyVoter(msg.sender, totalVotes, proof);
 
         _distributeCost(actionCost);
 
@@ -5739,22 +5400,8 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
     }
 
     /**
-     * @dev Cast a vote without a proof if you have already voted with a proof.
-     */
-    function castVoteWithoutProof(uint256 proposalId, uint256 numVotes) public payable returns (uint256) {
-        uint256 actionCost = _determineCorrectAmountSent(Actions.Vote, numVotes);
-
-        if (proposalIsDeleted[proposalId]) revert CannotVoteOnDeletedProposal();
-        if (votingMerkleRoot != 0 && !addressTotalVotesVerified[msg.sender]) revert NeedToVoteWithProofFirst();
-
-        _distributeCost(actionCost);
-
-        return _castVote(proposalId, msg.sender, numVotes);
-    }
-
-    /**
-     * @dev Internal vote casting mechanism: Check that the vote is pending, that it has not been cast yet, retrieve
-     * voting weight using addressTotalVotes() and call the {_countVote} internal function.
+     * @dev Internal vote casting mechanism: Check that the vote is pending, that it has not been cast yet,
+     * and call the {_countVote} internal function.
      *
      * Emits a {IGovernor-VoteCast} event.
      */
@@ -5762,13 +5409,13 @@ abstract contract Governor is GovernorSorting, GovernorMerkleVotes {
         if (state() != ContestState.Active) revert ContestMustBeActiveToVote(state());
         if (numVotes == 0) revert NeedAtLeastOneVoteToVote();
 
-        _countVote(proposalId, account, numVotes, addressTotalVotes[account]);
+        _countVote(proposalId, account, numVotes);
 
         addressesThatHaveVoted.push(msg.sender);
 
         emit VoteCast(account, proposalId, numVotes);
 
-        return addressTotalVotes[account];
+        return numVotes;
     }
 
     function setCreatorSplitDestination(address newCreatorSplitDestination) public {
@@ -5976,12 +5623,8 @@ abstract contract GovernorCountingSimple is Governor {
     /**
      * @dev See {Governor-_countVote}.
      */
-    function _countVote(uint256 proposalId, address account, uint256 numVotes, uint256 totalVotes) internal override {
+    function _countVote(uint256 proposalId, address account, uint256 numVotes) internal override {
         ProposalVote storage proposalVote = proposalVoteStructs[proposalId];
-
-        if ((votingMerkleRoot != 0) && (numVotes > (totalVotes - addressTotalCastVoteCount[account]))) {
-            revert NotEnoughVotesLeft();
-        }
 
         bool firstTimeVoting = (proposalVote.addressVoteCount[account] == 0);
 
@@ -5994,7 +5637,7 @@ abstract contract GovernorCountingSimple is Governor {
         addressTotalCastVoteCount[account] += numVotes;
         totalVotesCast += numVotes;
 
-        // sorting and consequently rewards module compatibility is only available if downvoting is disabled and sorting enabled
+        // sorting and consequently rewards module compatibility is only available if sorting enabled
         if (sortingEnabled == 1) {
             uint256 newVotes = proposalVote.proposalVoteCount; // only check state var once to save on gas
             uint256 oldVotes = newVotes - numVotes;
@@ -6175,7 +5818,7 @@ contract VoterRewardsModule {
     string public constant MODULE_TYPE = "VOTER_REWARDS";
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
     uint256 public constant JK_LABS_CANCEL_DELAY = 604800; // One week
-    string private constant VERSION = "5.14"; // Private as to not clutter the ABI
+    string private constant VERSION = "6.1"; // Private as to not clutter the ABI
 
     GovernorCountingSimple public underlyingContest;
     address public creator;
@@ -6512,25 +6155,13 @@ abstract contract GovernorModuleRegistry is Governor {
 contract Contest is GovernorCountingSimple, GovernorModuleRegistry, GovernorEngagement {
     uint256 public constant SECONDS_IN_WEEK = 604800;
 
-    error PayPerVoteMustBeEnabledForAnyoneCanVote();
     error PeriodsCannotBeMoreThanAWeek();
     error RankLimitCannotBeZero();
 
-    constructor(
-        string memory _name,
-        string memory _prompt,
-        bytes32 _submissionMerkleRoot,
-        bytes32 _votingMerkleRoot,
-        ConstructorArgs memory _constructorArgs
-    )
-        Governor(_name, _prompt, _constructorArgs)
+    constructor(ConstructorArgs memory _constructorArgs)
+        Governor(_constructorArgs)
         GovernorSorting(_constructorArgs.intConstructorArgs.sortingEnabled, _constructorArgs.intConstructorArgs.rankLimit)
-        GovernorMerkleVotes(_submissionMerkleRoot, _votingMerkleRoot)
     {
-        if (_votingMerkleRoot == 0 && _constructorArgs.intConstructorArgs.payPerVote == 0) {
-            revert PayPerVoteMustBeEnabledForAnyoneCanVote();
-        }
-
         if (
             (_constructorArgs.intConstructorArgs.votingDelay > SECONDS_IN_WEEK)
                 || (_constructorArgs.intConstructorArgs.votingPeriod > SECONDS_IN_WEEK)
