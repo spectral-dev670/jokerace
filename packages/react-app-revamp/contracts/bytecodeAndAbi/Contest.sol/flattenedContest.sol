@@ -4835,7 +4835,7 @@ using {
 /// @dev The result is rounded toward zero.
 /// @param x The UD60x18 number to convert.
 /// @return result The same number in basic integer form.
-function convert_0(UD60x18 x) pure returns (uint256 result) {
+function convert_1(UD60x18 x) pure returns (uint256 result) {
     result = UD60x18.unwrap(x) / uUNIT_3;
 }
 
@@ -4846,7 +4846,7 @@ function convert_0(UD60x18 x) pure returns (uint256 result) {
 ///
 /// @param x The basic integer to convert.
 /// @param result The same number converted to UD60x18.
-function convert_1(uint256 x) pure returns (UD60x18 result) {
+function convert_0(uint256 x) pure returns (UD60x18 result) {
     if (x > uMAX_UD60x18 / uUNIT_3) {
         revert PRBMath_UD60x18_Convert_Overflow(x);
     }
@@ -4981,7 +4981,7 @@ abstract contract Governor is GovernorSorting {
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
     uint256 public constant PRICE_CURVE_UPDATE_INTERVAL = 60; // How often the price curve updates if applicable.
     uint256 public constant COST_ROUNDING_VALUE = 1e12; // Used for rounding costs, means cost to propose or vote can't be less than 1e18/this.
-    string private constant VERSION = "6.1"; // Private as to not clutter the ABI.
+    string private constant VERSION = "6.2"; // Private as to not clutter the ABI.
 
     string public name; // The title of the contest
     string public prompt;
@@ -5195,11 +5195,6 @@ abstract contract Governor is GovernorSorting {
     function totalVotesCastIsZero() public virtual returns (bool totalVotesCastZero);
 
     /**
-     * @dev Remove deleted proposalIds from forVotesToProposalIds and decrement copy counts of the forVotes of proposalIds.
-     */
-    function _multiRmProposalIdFromVotesMap(uint256[] calldata proposalIds) internal virtual;
-
-    /**
      * @dev Register a vote with a given support and voting weight.
      */
     function _countVote(uint256 proposalId, address account, uint256 numVotes) internal virtual;
@@ -5357,12 +5352,6 @@ abstract contract Governor is GovernorSorting {
                 // it will still count towards the total number of proposals that the user is allowed to submit though
                 deletedProposalIds.push(currentProposalId);
             }
-        }
-
-        // we only do sorting if downvoting is disabled and if sorting is enabled
-        if (sortingEnabled == 1) {
-            // remove proposalIds from votesToProposalIds (could contain proposalIds that have been deleted before, that's ok though)
-            _multiRmProposalIdFromVotesMap(proposalIdsToDelete);
         }
 
         emit ProposalsDeleted(proposalIds);
@@ -5607,20 +5596,6 @@ abstract contract GovernorCountingSimple is Governor {
     }
 
     /**
-     * @dev See {Governor-_multiRmProposalIdFromForVotesMap}.
-     */
-    function _multiRmProposalIdFromVotesMap(uint256[] calldata proposalIdsToDelete) internal override {
-        for (uint256 i = 0; i < proposalIdsToDelete.length; i++) {
-            uint256 currentProposalId = proposalIdsToDelete[i];
-            uint256 currentProposalsVotes = proposalVoteStructs[currentProposalId].proposalVoteCount;
-
-            // remove this proposalId from the list of proposalIdsToDelete that share its current votes
-            // value in votesToProposalIds
-            _rmProposalIdFromVotesMap(currentProposalId, currentProposalsVotes);
-        }
-    }
-
-    /**
      * @dev See {Governor-_countVote}.
      */
     function _countVote(uint256 proposalId, address account, uint256 numVotes) internal override {
@@ -5818,7 +5793,7 @@ contract VoterRewardsModule {
     string public constant MODULE_TYPE = "VOTER_REWARDS";
     address public constant JK_LABS_ADDRESS = 0xDc652C746A8F85e18Ce632d97c6118e8a52fa738; // Our hot wallet that we collect revenue to.
     uint256 public constant JK_LABS_CANCEL_DELAY = 604800; // One week
-    string private constant VERSION = "6.1"; // Private as to not clutter the ABI
+    string private constant VERSION = "6.2"; // Private as to not clutter the ABI
 
     GovernorCountingSimple public underlyingContest;
     address public creator;
